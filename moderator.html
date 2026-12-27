@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src https://rigwtkxfkhjcygrzoxpo.supabase.co; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moderator | Project Color Line</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0a1f23);--ink:light-dark(#10292e,#eaf3f2);--soft:light-dark(#4d6367,#a9c0c1);--line:light-dark(#d9e2e2,#24434a);
+--hull:light-dark(#0d4a50,#0f555c);--link:light-dark(#0d5d63,#6fd3cb);--turk:#3fb8ae;--orange:#ef7d3c;--err:light-dark(#b3261e,#ffb4a8)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.08;font-weight:800;letter-spacing:-.025em}
+h2{font-size:23px;line-height:1.2;font-weight:800;letter-spacing:-.015em}
+a{color:var(--link)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.w{max-width:880px;margin-inline:auto;padding-inline:20px}
+.soft{color:var(--soft);max-width:60ch}
+.top{border-bottom:1px solid var(--line)}
+.top .w{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.top a{font-weight:800;color:var(--ink);text-decoration:none}
+main{padding-block:44px 90px}
+.boks{display:grid;gap:18px;justify-items:start}
+button,.btn{font:inherit;font-weight:700;min-height:46px;padding:8px 20px;border:2px solid var(--line);border-radius:8px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--turk)}
+button:disabled{opacity:.55;cursor:default}
+.hoved{background:var(--hull);border-color:var(--hull);color:#fff}
+.fare{color:var(--err)}
+.topp{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;margin-bottom:26px}
+.faner{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.faner button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 0;color:var(--soft)}
+.faner button[aria-selected=true]{color:var(--ink);border-color:var(--orange)}
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.filter button{padding:6px 15px;font-weight:500}
+.filter button[aria-pressed=true]{background:var(--hull);border-color:var(--hull);color:#fff;font-weight:700}
+.s{display:grid;gap:16px;padding-block:28px;border-bottom:1px solid var(--line)}
+.s header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+.s dl{display:grid;gap:12px 32px}
+@media(min-width:620px){.s dl{grid-template-columns:repeat(3,minmax(0,1fr))}.s .bred{grid-column:1/-1}}
+dt{color:var(--soft);font-size:15px}
+dd{overflow-wrap:anywhere;white-space:pre-wrap}
+.kort dd{font-weight:700}
+.knapper{display:flex;flex-wrap:wrap;gap:10px}
+.st{font-weight:700}.st.godkjent{color:var(--link)}.st.avslatt{color:var(--err)}
+.folk li{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-block:16px;border-bottom:1px solid var(--line)}
+.folk b{display:block;font-size:19px}
+form{display:grid;gap:18px;margin-top:34px;max-width:480px}
+label{display:grid;gap:6px;font-weight:700}
+input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid light-dark(#b9c8c9,#3a5d64);border-radius:8px;padding:10px 13px;min-height:50px}
+form small{font-weight:400;color:var(--soft);font-size:15px}
+#beskjed{padding:13px 16px;border-radius:8px;background:light-dark(#e6f4f2,#12363c);margin-bottom:22px}
+#beskjed.feil{background:light-dark(#fdeceA,#3a1f1c);color:var(--err)}
+code{font:inherit;font-weight:700;user-select:all;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header class="top"><div class="w"><a href="./">Project Color Line | RBLX</a><button type="button" id="ut" hidden>Logg ut</button></div></header>
+<main class="w">
+  <p id="beskjed" role="status" hidden></p>
+  <section id="laster"><p class="soft">Laster …</p></section>
+  <section id="inn" class="boks" hidden><h1>For moderatorer</h1><p class="soft">Logg inn med Discord for å lese søknadene. Du må ha fått tilgang først.</p><button type="button" class="hoved" id="logginn">Logg inn med Discord</button></section>
+  <section id="nei" class="boks" hidden><h1>Du har ikke tilgang ennå</h1><p class="soft">Send denne Discord-ID-en til eieren av prosjektet, så kan du bli lagt til:</p><p><code id="minid"></code></p><button type="button" id="igjen">Prøv igjen</button></section>
+  <section id="app" hidden>
+    <div class="topp"><h1 id="tittel">Søknader</h1><p class="soft" id="hvem"></p></div>
+    <div class="faner" role="tablist" id="faner" hidden><button type="button" role="tab" data-fane="soknader" aria-selected="true">Søknader</button><button type="button" role="tab" data-fane="tilgang" aria-selected="false">Tilgang</button></div>
+    <div id="f-soknader"><div class="filter" id="filter"></div><div id="liste"></div></div>
+    <div id="f-tilgang" hidden>
+      <p class="soft">Moderatorer kan lese søknader og sette dem til godkjent eller avslått. Bare du kan se og endre denne lista.</p>
+      <ul class="folk" id="folk"></ul>
+      <form id="leggtil" novalidate><h2>Legg til moderator</h2>
+        <label for="mnavn">Navn<input id="mnavn" maxlength="40" autocomplete="off"></label>
+        <label for="mid">Discord-ID<input id="mid" inputmode="numeric" maxlength="20" autocomplete="off"><small>Et langt tall. Slå på utviklermodus i Discord, hold på personen og velg «Kopier bruker-ID».</small></label>
+        <div><button class="hoved" type="submit">Gi tilgang</button></div>
+      </form>
+    </div>
+  </section>
+</main>
+<script src="bibliotek/supabase.js"></script>
+<script src="innhold.js"></script>
+<script src="moderator.js"></script>
+</body>
+</html>

@@ -34,3 +34,10 @@ const STILLINGER = [
   { id: 'staff', navn: 'Staff', tekst: 'Holder orden på Discord og i spillet.', hatt: 'headset' },
   { id: 'utvikler', navn: 'Utvikler', tekst: 'Bygger, modellerer eller skripter.', hatt: 'hjelm' },
 ];
+
+/* Der søknadene lagres. Nøkkelen er laget for å være synlig: den kan bare sende inn søknader.
+   Hvem som kan lese dem, styres av låsene i databasen. */
+const DATABASE = {
+  url: 'https://rigwtkxfkhjcygrzoxpo.supabase.co',
+  nokkel: 'sb_publishable_HKBWa94eOSM2SDkX9cz4QA_v96jicu7',
+};

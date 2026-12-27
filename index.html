@@ -153,6 +153,8 @@ textarea{min-height:120px;resize:vertical;field-sizing:content}
 
 footer{border-top:1px solid var(--line);color:var(--soft);font-size:15px}
 footer .w{display:grid;gap:8px;padding-block:32px 44px}
+footer a{display:inline-flex;align-items:center;min-height:44px}
+.btn:disabled{opacity:.6;cursor:default}
 @media(max-width:700px){nav{width:100%;gap:0;justify-content:space-between}nav a{font-size:15px;padding-inline:3px}.brand{min-height:56px}.kort .fig{height:136px}#kfig svg{width:140px;height:140px}.top .w{padding-inline:16px}}
 @media(max-width:380px){nav a{font-size:14px;padding-inline:1px}}
 @media(prefers-reduced-motion:no-preference){.rute{scroll-behavior:smooth}.hero .wave{animation:inn 1.1s cubic-bezier(.2,.8,.2,1) both}@keyframes inn{from{transform:translateY(45%)}}}
@@ -194,7 +196,7 @@ footer .w{display:grid;gap:8px;padding-block:32px 44px}
       </ol>
     </div>
   </div>
-  <div class="call"><div class="w"><div><h2>Vi trenger folk på brua, i terminalen og på dekk</h2><p>Velg en stilling, fyll ut søknaden og send den på Discord.</p></div><a class="btn" href="#soknader">Se stillingene</a></div></div>
+  <div class="call"><div class="w"><div><h2>Vi trenger folk på brua, i terminalen og på dekk</h2><p>Velg en stilling og send søknaden rett fra nettsiden.</p></div><a class="btn" href="#soknader">Se stillingene</a></div></div>
 </section>
 
 <section id="side-skipet" hidden>
@@ -228,7 +230,7 @@ footer .w{display:grid;gap:8px;padding-block:32px 44px}
 
 <section id="side-soknader" hidden>
   <div class="w">
-    <div class="head"><h1 tabindex="-1">Søknader</h1><p class="lead">Fyll ut skjemaet, kopier søknaden og lim den inn på Discord. Dette er roller i et Roblox-spill, ikke ekte jobber.</p></div>
+    <div class="head"><h1 tabindex="-1">Søknader</h1><p class="lead">Velg en stilling, fyll ut skjemaet og send det til oss. Dette er roller i et Roblox-spill, ikke ekte jobber.</p></div>
     <div class="sok">
       <aside class="kort" aria-label="Slik blir mannskapskortet ditt">
         <header>Mannskapskort<svg aria-hidden="true"><use href="#merke"/></svg></header>
@@ -244,7 +246,7 @@ footer .w{display:grid;gap:8px;padding-block:32px 44px}
         <fieldset><legend>Når kan du være med på turer?</legend><div class="tid"><label><input type="checkbox" id="t-hverdag" value="Hverdager">Hverdager</label><label><input type="checkbox" id="t-fredag" value="Fredag kveld">Fredag kveld</label><label><input type="checkbox" id="t-helg" value="Helg">Helg</label><label><input type="checkbox" id="t-ferie" value="Ferier">Ferier</label></div></fieldset>
         <div class="f"><label class="l" for="hvorfor">Hvorfor vil du ha stillingen?</label><textarea id="hvorfor" maxlength="700" aria-describedby="e-hvorfor"></textarea><p class="feil" id="e-hvorfor"></p></div>
         <div class="f"><label class="l" for="erfaring">Har du gjort noe lignende før?</label><textarea id="erfaring" maxlength="500"></textarea><small>Valgfritt. Skriv for eksempel om andre Roblox-grupper eller spill.</small></div>
-        <div style="display:grid;gap:12px;justify-items:start"><p class="hint">Ikke skriv ekte navn, alder, adresse eller skole.</p><button class="btn" type="submit">Kopier søknaden</button></div>
+        <div style="display:grid;gap:12px;justify-items:start"><p class="hint">Ikke skriv ekte navn, alder, adresse eller skole. Bare moderatorene kan lese søknaden, og den slettes etter 90 dager.</p><button class="btn" type="submit" id="send">Send søknaden</button></div>
         <div class="ferdig" id="ferdig" hidden><h2 id="fstatus" role="status"></h2><p class="soft" id="fneste"></p><pre id="ftekst"></pre><div class="btns" id="fknapp"></div></div>
       </form>
     </div>
@@ -259,7 +261,7 @@ footer .w{display:grid;gap:8px;padding-block:32px 44px}
 </section>
 </main>
 
-<footer><div class="w"><p>Project Color Line | RBLX er et uoffisielt fanprosjekt. Det er ikke laget av eller tilknyttet Color Line eller Roblox.</p><p>Spillet er under bygging. Bildene er laget i Blender og kan bli litt annerledes i Roblox.</p></div></footer>
+<footer><div class="w"><p>Project Color Line | RBLX er et uoffisielt fanprosjekt. Det er ikke laget av eller tilknyttet Color Line eller Roblox.</p><p>Spillet er under bygging. Bildene er laget i Blender og kan bli litt annerledes i Roblox.</p><p><a href="moderator.html">For moderatorer</a></p></div></footer>
 
 <script src="innhold.js"></script>
 <script>
@@ -307,12 +309,23 @@ $('skjema').addEventListener('submit',async e=>{
   if(galt.length){(galt[0]==='stilling'?document.querySelector('[name=stilling]'):$(galt[0])).focus();return}
   const v=i=>$(i).value.trim(),tid=[...document.querySelectorAll('.tid :checked')].map(x=>x.value).join(', ');
   const t=[`**Søknad: ${valgt().navn}**`,`Roblox: ${v('roblox')}`,`Discord: ${v('discord')}`,`Kan være med: ${tid||'Ikke oppgitt'}`,'',`**Hvorfor vil du ha stillingen?**`,v('hvorfor'),...(v('erfaring')?['','**Erfaring**',v('erfaring')]:[])].join('\n');
-  $('ftekst').textContent=t;
-  let ok=true;try{await navigator.clipboard.writeText(t)}catch{ok=false}
-  $('ferdig').hidden=false;
-  $('fstatus').textContent=ok?'Søknaden er kopiert':'Marker og kopier teksten under';
-  $('fneste').textContent=discord?'Den er ikke sendt ennå. Lim den inn i søknadskanalen på Discord.':'Den er ikke sendt ennå. Discord-lenken kommer snart, så ta vare på teksten til da.';
-  $('fknapp').innerHTML=discord?`<a class="btn" href="${esc(discord)}">Åpne Discord</a>`:'';
+  const knapp=$('send');knapp.disabled=true;knapp.textContent='Sender …';
+  let svar='nett';
+  try{
+    const r=await fetch(DATABASE.url+'/rest/v1/rpc/send_soknad',{method:'POST',headers:{apikey:DATABASE.nokkel,'Content-Type':'application/json'},
+      body:JSON.stringify({p_stilling:valgt().navn,p_roblox:v('roblox'),p_discord:v('discord'),p_tid:tid?tid.split(', '):[],p_hvorfor:v('hvorfor'),p_erfaring:v('erfaring')})});
+    svar=r.ok?'ok':(await r.json()).message;
+  }catch{}
+  knapp.disabled=false;knapp.textContent='Send søknaden';
+  const ok=svar==='ok';
+  $('ferdig').hidden=false;$('ftekst').hidden=ok;$('ftekst').textContent=ok?'':t;
+  $('fstatus').textContent=ok?'Søknaden er sendt':'Søknaden ble ikke sendt';
+  $('fneste').textContent=ok?'Du får svar på Discord. Bli med i serveren, så finner vi deg.'
+    :svar==='for_mange'?'Det er sendt for mange søknader fra nettet ditt den siste timen. Prøv igjen senere.'
+    :svar==='ugyldig'?'Noe i skjemaet ble ikke godtatt. Se over feltene og prøv igjen.'
+    :'Vi fikk ikke kontakt med lagringen. Prøv igjen, eller kopier teksten under og send den på Discord.';
+  $('fknapp').innerHTML=discord?`<a class="btn${ok?'':' alt'}" href="${esc(discord)}">Åpne Discord</a>`:'';
+  if(ok){e.target.reset();kort()}
   $('ferdig').scrollIntoView({block:'nearest'});
 });
 kort();
