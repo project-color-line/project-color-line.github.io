@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<title>Project Color Line | RBLX</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Bli med om bord på M/S Aurora Fjord, en stor cruiseferge i Roblox.">
+<meta name="theme-color" content="#0d4a50">
+<meta property="og:title" content="Project Color Line | RBLX">
+<meta property="og:description" content="Bli med om bord på M/S Aurora Fjord, en stor cruiseferge i Roblox. Uoffisielt fanprosjekt.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://project-color-line.github.io/">
+<meta property="og:image" content="https://project-color-line.github.io/bilder/skipet-kiel.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%230d4a50'/%3E%3Cpath d='M4 21c7 7 13-7 20-5 5 1 8 4 12 3-5 5-10 3-14 2-6-1-11 8-18 0z' fill='%233fb8ae'/%3E%3Cpath d='M7 28c6 3 11-5 17-4 4 .6 7 2 10 1-4 4-8 3-12 2.600-5-.4-9 4.400-15 .4z' fill='%23ef7d3c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0a1f23);--ink:light-dark(#10292e,#eaf3f2);--soft:light-dark(#4d6367,#a9c0c1);--line:light-dark(#d9e2e2,#24434a);
+--hull:light-dark(#0d4a50,#0f555c);--link:light-dark(#0d5d63,#6fd3cb);--turk:#3fb8ae;--orange:#ef7d3c;--err:light-dark(#b3261e,#ffb4a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,figure,fieldset{margin:0;padding:0;border:0}
+ul,ol{list-style:none}
+img{display:block;width:100%;height:100%;object-fit:cover}
+a{color:var(--link)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+h1:focus{outline:0}
+h1{font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+h2{font-size:clamp(26px,3.6vw,34px);line-height:1.12;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:19px;line-height:1.25;font-weight:700}
+.w{max-width:1160px;margin-inline:auto;padding-inline:20px}
+.lead{font-size:19px;color:var(--soft);max-width:56ch;text-wrap:pretty}
+.soft{color:var(--soft);max-width:62ch}
+
+.top{border-bottom:1px solid var(--line)}
+.top .w{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:28px}
+.brand{display:flex;align-items:center;gap:11px;min-height:64px;font-weight:800;font-size:18px;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.brand svg{width:36px;height:36px;flex:none}
+nav{display:flex;gap:26px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;display:flex;align-items:center;min-height:48px;font-size:16px;font-weight:500;color:var(--soft);text-decoration:none;border-bottom:3px solid transparent}
+nav a:hover{color:var(--ink)}
+nav a[aria-current]{color:var(--ink);border-color:var(--orange)}
+nav a:focus-visible{outline-offset:-3px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 24px;border:2px solid var(--hull);border-radius:8px;background:var(--hull);color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.btn:hover{background:light-dark(#0a3a3f,#14686f)}
+.btn.alt{background:none;color:var(--ink);border-color:var(--line)}
+.btn.alt:hover{border-color:var(--turk)}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+
+.hero{position:relative;height:clamp(300px,58vh,620px)}
+.hero img{object-position:42% 60%}
+.wave{position:absolute;inset:auto 0 -1px;width:100%;height:clamp(48px,9vw,120px);display:block}
+.intro{display:grid;gap:18px;padding-block:20px 72px}
+@media(min-width:800px){.intro{grid-template-columns:1fr 1fr;gap:20px 56px;align-items:start;padding-block:28px 96px}}
+
+.duo{display:grid;gap:28px;align-items:center;padding-block:0 80px}
+.duo figure{aspect-ratio:16/10;border-radius:10px;overflow:hidden}
+.duo>div{display:grid;gap:16px;justify-items:start}
+@media(min-width:800px){.duo{grid-template-columns:1.25fr 1fr;gap:56px;padding-bottom:104px}.duo.snu figure{order:1}.duo.snu{grid-template-columns:1fr 1.25fr}}
+
+.steg{counter-reset:s;display:grid;gap:22px;width:100%}
+.steg li{counter-increment:s;display:grid;grid-template-columns:36px 1fr;gap:2px 14px}
+.steg li::before{content:counter(s);grid-row:span 2;width:36px;height:36px;border-radius:50%;background:var(--hull);color:#fff;font-weight:700;display:grid;place-items:center}
+.steg p{color:var(--soft)}
+
+.call{background:var(--hull);color:#fff}
+.call .w{display:flex;flex-wrap:wrap;gap:22px 40px;align-items:center;justify-content:space-between;padding-block:52px}
+.call p{color:#d3e6e5;max-width:52ch;margin-top:8px}
+.call .btn{background:#fff;color:#0d4a50;border-color:#fff}
+.call .btn:hover{background:#d9f1ee}
+
+.head{display:grid;gap:14px;padding-block:52px 40px}
+.fakta{display:flex;flex-wrap:wrap;gap:24px 64px;padding-block:32px 72px}
+.fakta div{display:flex;flex-direction:column-reverse}
+.fakta dd{font-size:clamp(34px,5vw,46px);line-height:1.1;font-weight:800;letter-spacing:-.025em}
+.fakta dt{color:var(--soft)}
+.stort{aspect-ratio:16/8;border-radius:10px;overflow:hidden}
+@media(max-width:600px){.stort{aspect-ratio:4/3;border-radius:0;margin-inline:-20px}}
+
+.ruteh{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.ruteh>div:first-child{display:grid;gap:8px}
+.pil{display:flex;gap:8px}
+.pil button{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.pil button:hover{border-color:var(--turk)}
+.pil svg{width:20px;height:20px}
+.rute{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:14px;margin-bottom:84px}
+.rute li{flex:0 0 min(78%,350px);scroll-snap-align:start}
+.rute figure{aspect-ratio:16/10;border-radius:10px;overflow:hidden}
+.rute h3{margin-top:12px}
+.rute p{color:var(--soft);font-size:16px}
+
+.gr{display:grid;gap:22px;padding-block:36px;border-top:1px solid var(--line)}
+.gr .om{display:grid;gap:6px;align-content:start}
+@media(min-width:860px){.gr{grid-template-columns:270px 1fr;gap:48px;padding-block:44px}}
+.folk{display:grid;gap:28px 24px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.p{display:flex;gap:18px;align-items:center}
+.p .bilde{flex:none;width:76px;height:76px;border-radius:50%;overflow:hidden;background:light-dark(#dcefed,#17393f)}
+.p h3{overflow-wrap:anywhere}
+.p p{color:var(--soft);font-size:16px;line-height:1.4}
+.stor .bilde{width:96px;height:96px}
+.stor h3{font-size:22px;letter-spacing:-.01em}
+@media(min-width:620px){.folk.stor{grid-template-columns:repeat(3,minmax(0,1fr))}.stor .p{flex-direction:column;align-items:flex-start}.stor .bilde{width:132px;height:132px}}
+.tom{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
+
+.sok{display:grid;gap:36px;padding-bottom:96px}
+@media(min-width:900px){.sok{grid-template-columns:minmax(0,1fr) 340px;gap:64px;align-items:start}.kort{order:1;position:sticky;top:24px}}
+form{display:grid;gap:34px}
+legend,label.l{display:block;font-weight:700;padding:0}
+legend{font-size:20px;margin-bottom:12px}
+.valg{display:grid;gap:10px}
+@media(min-width:620px){.valg{grid-template-columns:1fr 1fr}}
+.valg label{display:grid;gap:2px;padding:14px 16px;border:2px solid var(--line);border-radius:8px;cursor:pointer;position:relative;align-content:start}
+.valg label:hover{border-color:var(--turk)}
+.valg label:has(:checked){border-color:var(--hull);background:light-dark(#e6f4f2,#12363c)}
+.valg label:has(:focus-visible){outline:3px solid var(--orange);outline-offset:2px}
+.valg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.valg b{font-weight:700}.valg span{color:var(--soft);font-size:15px;line-height:1.4}
+.to{display:grid;gap:22px}
+@media(min-width:620px){.to{grid-template-columns:1fr 1fr}}
+.f{display:grid;gap:7px;align-content:start}
+.f small,.hint{color:var(--soft);font-size:15px}
+input[type=text],textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:2px solid light-dark(#b9c8c9,#3a5d64);border-radius:8px;padding:11px 13px;min-height:50px}
+textarea{min-height:120px;resize:vertical;field-sizing:content}
+[aria-invalid=true]{border-color:var(--err)!important}
+.feil{color:var(--err);font-size:15px;font-weight:500}
+.feil:empty{display:none}
+.tid{display:flex;flex-wrap:wrap;gap:10px}
+.tid label{display:flex;align-items:center;gap:9px;min-height:46px;padding:0 15px;border:2px solid var(--line);border-radius:8px;cursor:pointer}
+.tid input{width:20px;height:20px;accent-color:#0d6a70;margin:0}
+.ferdig{display:grid;gap:14px;border-top:1px solid var(--line);padding-top:28px}
+.ferdig pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:16px;border:2px solid var(--line);border-radius:8px;user-select:all}
+
+.kort{box-shadow:0 0 0 1px var(--line);background:#0d4a50;color:#fff;border-radius:14px;overflow:hidden;max-width:340px;width:100%}
+.kort header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 0;font-weight:700;font-size:15px}
+.kort header svg{width:30px;height:30px}
+.kort .fig{height:170px;position:relative;overflow:hidden}
+#kfig svg{position:absolute;left:50%;bottom:0;width:172px;height:172px;transform:translateX(-50%)}
+.kort .fig .wave{height:44px}
+.kort dl{background:#fff;color:#10292e;padding:6px 20px 20px;display:grid;gap:10px}
+.kort dt{font-size:14px;color:#4d6367}.kort dd{font-weight:700;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+
+.lenker{border-top:1px solid var(--line);margin-bottom:96px}
+.lenker>li>*{display:grid;grid-template-columns:1fr auto;gap:2px 20px;align-items:center;padding:20px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.lenker b{font-size:21px;font-weight:700;letter-spacing:-.01em}
+.lenker span{color:var(--soft);grid-row:2}
+.lenker em{font-style:normal;font-weight:700;grid-row:span 2;grid-column:2;color:var(--link)}
+.lenker .av em{color:var(--soft);font-weight:500}
+.lenker a:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:15px}
+footer .w{display:grid;gap:8px;padding-block:32px 44px}
+@media(max-width:700px){nav{width:100%;gap:0;justify-content:space-between}nav a{font-size:15px;padding-inline:3px}.brand{min-height:56px}.kort .fig{height:136px}#kfig svg{width:140px;height:140px}.top .w{padding-inline:16px}}
+@media(max-width:380px){nav a{font-size:14px;padding-inline:1px}}
+@media(prefers-reduced-motion:no-preference){.rute{scroll-behavior:smooth}.hero .wave{animation:inn 1.1s cubic-bezier(.2,.8,.2,1) both}@keyframes inn{from{transform:translateY(45%)}}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="merke" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#0d4a50"/><path d="M4 21c7 7 13-7 20-5 5 1 8 4 12 3-5 5-10 3-14 2-6-1-11 8-18 0z" fill="#3fb8ae"/><path d="M7 28c6 3 11-5 17-4 4 .6 7 2 10 1-4 4-8 3-12 2.600-5-.4-9 4.400-15 .4z" fill="#ef7d3c"/></symbol>
+</defs></svg>
+
+<header class="top"><div class="w">
+  <a class="brand" href="#velkommen"><svg aria-hidden="true"><use href="#merke"/></svg>Project Color Line | RBLX</a>
+  <nav aria-label="Hovedmeny">
+    <a href="#velkommen">Velkommen</a><a href="#skipet">Skipet</a><a href="#gjengen">Vår gjeng</a><a href="#soknader">Søknader</a><a href="#lenker">Lenker</a>
+  </nav>
+</div></header>
+
+<main>
+<section id="side-velkommen">
+  <div class="hero"><img src="bilder/skipet-kiel.jpg" alt="M/S Aurora Fjord ved kai i Kiel, sett fra lufta" fetchpriority="high">
+    <svg class="wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44C300 118 640 6 1000 22c190 8 320 26 440 8V120H0z" fill="#3fb8ae"/><path d="M0 72C320 132 660 34 1010 46c180 6 310 22 430 8V120H0z" fill="#ef7d3c"/><path d="M0 82C330 138 670 46 1015 56c180 6 305 20 425 8V120H0z" style="fill:var(--bg)"/></svg>
+  </div>
+  <div class="w intro">
+    <h1 tabindex="-1">Velkommen om bord</h1>
+    <div style="display:grid;gap:24px">
+      <p class="lead">Vi bygger en stor cruiseferge i Roblox, med turen fra Oslo til Kiel. Ekte spillere er både passasjerer og mannskap.</p>
+      <div class="btns"><a class="btn" href="#soknader">Søk som mannskap</a><a class="btn alt" href="#lenker" data-discord>Finn oss på Discord</a></div>
+      <p class="hint">Uoffisielt fanprosjekt, ikke tilknyttet Color Line.</p>
+    </div>
+  </div>
+  <div class="w duo">
+    <figure><img src="bilder/innsjekking.jpg" alt="Innsjekkingshallen i Oslo-terminalen med automater og skranker" loading="lazy"></figure>
+    <div>
+      <h2>Slik blir en tur</h2>
+      <ol class="steg">
+        <li><h3>Sjekk inn i terminalen</h3><p>Du får et boardingkort i automaten eller skranken.</p></li>
+        <li><h3>Gå om bord</h3><p>Det samme kortet åpner lugaren din.</p></li>
+        <li><h3>Seil til Kiel</h3><p>To styrmenn på brua tar skipet fram på 25–30 minutter.</p></li>
+      </ol>
+    </div>
+  </div>
+  <div class="call"><div class="w"><div><h2>Vi trenger folk på brua, i terminalen og på dekk</h2><p>Velg en stilling, fyll ut søknaden og send den på Discord.</p></div><a class="btn" href="#soknader">Se stillingene</a></div></div>
+</section>
+
+<section id="side-skipet" hidden>
+  <div class="w">
+    <div class="head"><h1 tabindex="-1">M/S Aurora Fjord</h1><p class="lead">Skipet bygges rom for rom, fra maskinrommet til brua. Hjemmehavna er Oslo.</p></div>
+    <figure class="stort"><img src="bilder/skipet-oslo.jpg" alt="Skipet ved kai i Oslo med terminalen og byen bak"></figure>
+    <dl class="fakta"><div><dt>langt</dt><dd>224 m</dd></div><div><dt>bredt</dt><dd>35 m</dd></div><div><dt>lugarer</dt><dd>906</dd></div><div><dt>Oslo til Kiel i spillet</dt><dd>25–30 min</dd></div></dl>
+  </div>
+  <div class="w duo">
+    <figure><img src="bilder/baugen.jpg" alt="Baugen på skipet sett fra kaia i Oslo" loading="lazy"></figure>
+    <div><h2>Brua skal spilles, ikke bare ses på</h2><p class="soft">Knappene kan trykkes på, og skjermene viser ekte data fra turen. Det trengs to for å seile: første og andre styrmann.</p><a class="btn alt" href="#soknader">Søk på brua</a></div>
+  </div>
+  <div class="w duo snu">
+    <figure><img src="bilder/terminal-oslo.jpg" alt="Terminalen i Oslo med gangbru mot skipet" loading="lazy"></figure>
+    <div><h2>Terminaler i begge byene</h2><p class="soft">Kaiene i Oslo og Kiel følger ekte kartdata. Du sjekker inn, venter i hallen og går over gangbrua til skipet.</p></div>
+  </div>
+  <div class="w">
+    <div class="ruteh"><div><h2>Turen fra Oslo til Kiel</h2><p class="soft">Dette seiler du forbi underveis.</p></div>
+      <div class="pil"><button type="button" id="forrige" aria-label="Forrige sted"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M12.500 4 6.500 10l6 6"/></svg></button><button type="button" id="neste" aria-label="Neste sted"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="m7.500 4 6 6-6 6"/></svg></button></div></div>
+    <ol class="rute" id="rute" tabindex="0" aria-label="Steder på ruta"></ol>
+  </div>
+</section>
+
+<section id="side-gjengen" hidden>
+  <div class="w">
+    <div class="head"><h1 tabindex="-1">Vår gjeng</h1><p class="lead">Dette er folkene som bygger skipet, driver Discord og sørger for at turene går.</p></div>
+    <div id="gjeng"></div>
+  </div>
+  <div class="call"><div class="w"><div><h2>Vil du bli med i gjengen?</h2><p>Vi tar imot søknader til både staff, utvikling og mannskap.</p></div><a class="btn" href="#soknader">Søk nå</a></div></div>
+</section>
+
+<section id="side-soknader" hidden>
+  <div class="w">
+    <div class="head"><h1 tabindex="-1">Søknader</h1><p class="lead">Fyll ut skjemaet, kopier søknaden og lim den inn på Discord. Dette er roller i et Roblox-spill, ikke ekte jobber.</p></div>
+    <div class="sok">
+      <aside class="kort" aria-label="Slik blir mannskapskortet ditt">
+        <header>Mannskapskort<svg aria-hidden="true"><use href="#merke"/></svg></header>
+        <div class="fig"><span id="kfig"></span><svg class="wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44C300 118 640 6 1000 22c190 8 320 26 440 8V120H0z" fill="#3fb8ae"/><path d="M0 72C320 132 660 34 1010 46c180 6 310 22 430 8V120H0z" fill="#ef7d3c"/><path d="M0 82C330 138 670 46 1015 56c180 6 305 20 425 8V120H0z" fill="#fff"/></svg></div>
+        <dl><div><dt>Navn</dt><dd id="knavn">Brukernavnet ditt</dd></div><div><dt>Stilling</dt><dd id="kstil">Velg stilling</dd></div></dl>
+      </aside>
+      <form id="skjema" novalidate>
+        <fieldset aria-describedby="e-stilling"><legend>Hvilken stilling søker du på?</legend><div class="valg" id="valg"></div><p class="feil" id="e-stilling" style="margin-top:10px"></p></fieldset>
+        <div class="to">
+          <div class="f"><label class="l" for="roblox">Brukernavn på Roblox</label><input type="text" id="roblox" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="e-roblox"><p class="feil" id="e-roblox"></p></div>
+          <div class="f"><label class="l" for="discord">Brukernavn på Discord</label><input type="text" id="discord" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="e-discord"><p class="feil" id="e-discord"></p></div>
+        </div>
+        <fieldset><legend>Når kan du være med på turer?</legend><div class="tid"><label><input type="checkbox" id="t-hverdag" value="Hverdager">Hverdager</label><label><input type="checkbox" id="t-fredag" value="Fredag kveld">Fredag kveld</label><label><input type="checkbox" id="t-helg" value="Helg">Helg</label><label><input type="checkbox" id="t-ferie" value="Ferier">Ferier</label></div></fieldset>
+        <div class="f"><label class="l" for="hvorfor">Hvorfor vil du ha stillingen?</label><textarea id="hvorfor" maxlength="700" aria-describedby="e-hvorfor"></textarea><p class="feil" id="e-hvorfor"></p></div>
+        <div class="f"><label class="l" for="erfaring">Har du gjort noe lignende før?</label><textarea id="erfaring" maxlength="500"></textarea><small>Valgfritt. Skriv for eksempel om andre Roblox-grupper eller spill.</small></div>
+        <div style="display:grid;gap:12px;justify-items:start"><p class="hint">Ikke skriv ekte navn, alder, adresse eller skole.</p><button class="btn" type="submit">Kopier søknaden</button></div>
+        <div class="ferdig" id="ferdig" hidden><h2 id="fstatus" role="status"></h2><p class="soft" id="fneste"></p><pre id="ftekst"></pre><div class="btns" id="fknapp"></div></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="side-lenker" hidden>
+  <div class="w">
+    <div class="head"><h1 tabindex="-1">Lenker</h1><p class="lead">Følg byggingen, still spørsmål og finn neste avgang.</p></div>
+    <ul class="lenker" id="lenkeliste"></ul>
+  </div>
+</section>
+</main>
+
+<footer><div class="w"><p>Project Color Line | RBLX er et uoffisielt fanprosjekt. Det er ikke laget av eller tilknyttet Color Line eller Roblox.</p><p>Spillet er under bygging. Bildene er laget i Blender og kan bli litt annerledes i Roblox.</p></div></footer>
+
+<script src="innhold.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const web=u=>/^https:\/\//.test(u||'')?u:'';
+
+/* Klossete figur med lue etter rolle, brukt til bildet er på plass */
+const HATT={
+ kaptein:'<path d="M30 25c0-10 9-15 20-15s20 5 20 15z" fill="#fff"/><rect x="30" y="23" width="40" height="7" fill="#10292e"/><path d="M28 30h44l-5 5H33z" fill="#10292e"/><circle cx="50" cy="21" r="4" fill="#ef7d3c"/>',
+ hjelm:'<path d="M29 30c0-13 9-20 21-20s21 7 21 20z" fill="#ef7d3c"/><path d="M46 10h8v20h-8z" fill="#ffa069"/><rect x="25" y="29" width="50" height="5" rx="2" fill="#d9662a"/>',
+ headset:'<path d="M31 29c0-10 8-14 19-14s19 4 19 14v3H31z" fill="#5a3b28"/><path d="M29 42V32c0-13 9-20 21-20s21 7 21 20v10" fill="none" stroke="#10292e" stroke-width="4"/><rect x="25" y="37" width="8" height="13" rx="3" fill="#10292e"/><rect x="67" y="37" width="8" height="13" rx="3" fill="#10292e"/>'};
+const figur=h=>`<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="16" y="62" width="14" height="40" rx="2" fill="#2c9a92"/><rect x="70" y="62" width="14" height="40" rx="2" fill="#2c9a92"/><rect x="30" y="61" width="40" height="41" fill="#3fb8ae"/><path d="M42 61h16l-8 12z" fill="#fff"/><path d="M48 67h4l2 16-4 4-4-4z" fill="#10292e"/><rect x="33" y="26" width="34" height="34" rx="7" fill="#f3c9a0"/><circle cx="43" cy="42" r="2.600" fill="#10292e"/><circle cx="57" cy="42" r="2.600" fill="#10292e"/><path d="M43 49c4 4.500 10 4.500 14 0" fill="none" stroke="#10292e" stroke-width="2.200" stroke-linecap="round"/>${HATT[h]||''}</svg>`;
+
+/* Ruta */
+$('rute').innerHTML=[['terminal-oslo','Oslo','Avgang fra kaia på Hjortnes'],['dyna','Dyna fyr','Like utenfor havna'],['oscarsborg','Oscarsborg','Festningen ved Drøbak'],['faerder','Færder fyr','Ytterst i Oslofjorden'],['storebelt','Storebæltsbroen','Skipet går under brua'],['laboe','Laboe','Tårnet ved innseilingen til Kiel'],['terminal-kiel','Kiel','Ankomst til Norwegenkai']]
+ .map(([b,n,t])=>`<li><figure><img src="bilder/${b}.jpg" alt="${n} i spillet" loading="lazy"></figure><h3>${n}</h3><p>${t}</p></li>`).join('');
+const bla=d=>{const r=$('rute');r.scrollBy({left:d*(r.firstElementChild.offsetWidth+16)})};
+$('forrige').onclick=()=>bla(-1);$('neste').onclick=()=>bla(1);
+$('rute').onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();bla(d)}};
+
+/* Vår gjeng */
+const person=(p,g)=>`<div class="p"><div class="bilde">${p.bilde?`<img src="bilder/${esc(p.bilde)}" alt="">`:figur(p.hatt||g.hatt)}</div><div><h3>${esc(p.navn||'Navn kommer')}</h3><p>${esc(p.rolle)}</p>${p.intro?`<p>${esc(p.intro)}</p>`:''}</div></div>`;
+$('gjeng').innerHTML=GJENG.map(g=>`<div class="gr"><div class="om"><h2>${esc(g.gruppe)}</h2><p class="soft">${esc(g.om)}</p></div>${g.folk.length?`<div class="folk${g.stor?' stor':''}">${g.folk.map(p=>person(p,g)).join('')}</div>`:`<div class="tom"><p class="soft">${esc(g.tomt)}</p><a class="btn alt" href="#soknader">${esc(g.sok)}</a></div>`}</div>`).join('');
+/* Lenker */
+const discord=web(LENKER.find(l=>l.id==='discord')?.url);
+$('lenkeliste').innerHTML=LENKER.map(l=>{const u=web(l.url),i=`<b>${esc(l.navn)}</b><span>${esc(l.tekst)}</span><em>${u?'Åpne':'Kommer snart'}</em>`;return `<li>${u?`<a href="${esc(u)}">${i}</a>`:`<div class="av">${i}</div>`}</li>`}).join('');
+if(discord)document.querySelectorAll('[data-discord]').forEach(a=>a.href=discord);
+
+/* Søknad */
+$('valg').innerHTML=STILLINGER.map(s=>`<label><input type="radio" name="stilling" id="s-${esc(s.id)}" value="${esc(s.id)}"><b>${esc(s.navn)}</b><span>${esc(s.tekst)}</span></label>`).join('');
+const valgt=()=>STILLINGER.find(s=>s.id===document.querySelector('[name=stilling]:checked')?.value);
+const kort=()=>{const s=valgt();$('knavn').textContent=$('roblox').value.trim()||'Brukernavnet ditt';$('kstil').textContent=s?.navn||'Velg stilling';$('kfig').innerHTML=figur(s?.hatt)};
+const feil=(id,t)=>{$('e-'+id).textContent=t;const e=$(id);if(e)t?e.setAttribute('aria-invalid','true'):e.removeAttribute('aria-invalid');return !!t};
+const sjekk={
+ stilling:()=>valgt()?'':'Velg en stilling.',
+ roblox:()=>/^\w{3,20}$/.test($('roblox').value.trim())?'':'Skriv Roblox-navnet ditt: 3–20 bokstaver, tall eller _.',
+ discord:()=>$('discord').value.trim().length>1?'':'Skriv Discord-navnet ditt, så vi kan svare deg.',
+ hvorfor:()=>$('hvorfor').value.trim().length>=20?'':'Skriv minst én hel setning.'};
+$('skjema').addEventListener('input',e=>{kort();$('ferdig').hidden=true;const k=e.target.name==='stilling'?'stilling':e.target.id;if(sjekk[k]&&$('e-'+k).textContent)feil(k,sjekk[k]())});
+$('skjema').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const galt=Object.keys(sjekk).filter(k=>feil(k,sjekk[k]()));
+  if(galt.length){(galt[0]==='stilling'?document.querySelector('[name=stilling]'):$(galt[0])).focus();return}
+  const v=i=>$(i).value.trim(),tid=[...document.querySelectorAll('.tid :checked')].map(x=>x.value).join(', ');
+  const t=[`**Søknad: ${valgt().navn}**`,`Roblox: ${v('roblox')}`,`Discord: ${v('discord')}`,`Kan være med: ${tid||'Ikke oppgitt'}`,'',`**Hvorfor vil du ha stillingen?**`,v('hvorfor'),...(v('erfaring')?['','**Erfaring**',v('erfaring')]:[])].join('\n');
+  $('ftekst').textContent=t;
+  let ok=true;try{await navigator.clipboard.writeText(t)}catch{ok=false}
+  $('ferdig').hidden=false;
+  $('fstatus').textContent=ok?'Søknaden er kopiert':'Marker og kopier teksten under';
+  $('fneste').textContent=discord?'Den er ikke sendt ennå. Lim den inn i søknadskanalen på Discord.':'Den er ikke sendt ennå. Discord-lenken kommer snart, så ta vare på teksten til da.';
+  $('fknapp').innerHTML=discord?`<a class="btn" href="${esc(discord)}">Åpne Discord</a>`:'';
+  $('ferdig').scrollIntoView({block:'nearest'});
+});
+kort();
+
+/* Sider */
+const SIDER=['velkommen','skipet','gjengen','soknader','lenker'];
+const vis=bytt=>{
+  const h=location.hash.slice(1),n=SIDER.includes(h)?h:'velkommen';
+  for(const s of SIDER)$('side-'+s).hidden=s!==n;
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(bytt){scrollTo(0,0);$('side-'+n).querySelector('h1').focus({preventScroll:true})}
+};
+addEventListener('hashchange',()=>vis(true));vis();
+}
+</script>
+</body>
+</html>
