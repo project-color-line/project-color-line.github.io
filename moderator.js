@@ -25,7 +25,7 @@ const tegnSoknader = () => {
   $('liste').innerHTML = l.map(s => `<article class="s" data-id="${esc(s.id)}">
     <header><h2>${esc(s.stilling)}</h2><span class="soft">${esc(dato(s.opprettet))}</span></header>
     <dl class="kort"><div><dt>Roblox</dt><dd>${esc(s.roblox)}</dd></div><div><dt>Discord</dt><dd>${esc(s.discord)}</dd></div><div><dt>Kan være med</dt><dd>${esc(s.tid.join(', ') || 'Ikke oppgitt')}</dd></div></dl>
-    <dl><div class="bred"><dt>Hvorfor vil du ha stillingen?</dt><dd>${esc(s.hvorfor)}</dd></div>${s.erfaring ? `<div class="bred"><dt>Erfaring</dt><dd>${esc(s.erfaring)}</dd></div>` : ''}</dl>
+    <dl>${s.svar ? `<div class="bred"><dt>${esc(s.sporsmal || 'Oppgave')}</dt><dd>${esc(s.svar)}</dd></div>` : ''}<div class="bred"><dt>Hvorfor vil du ha stillingen?</dt><dd>${esc(s.hvorfor)}</dd></div>${s.erfaring ? `<div class="bred"><dt>Erfaring</dt><dd>${esc(s.erfaring)}</dd></div>` : ''}</dl>
     ${s.status === 'ny' ? '' : `<p><span class="st ${esc(s.status)}">${esc(STATUS[s.status])}</span> <span class="soft">av ${esc(s.behandlet_av || 'ukjent')}, ${esc(dato(s.behandlet))}</span></p>`}
     <div class="knapper">${s.status === 'ny' ? '<button type="button" class="hoved" data-status="godkjent">Godkjenn</button><button type="button" data-status="avslatt">Avslå</button>' : '<button type="button" data-status="ny">Sett tilbake til ny</button>'}${eier ? '<button type="button" class="fare" data-slett>Slett</button>' : ''}</div>
   </article>`).join('') || `<p class="soft" style="padding-block:28px">${filter === 'ny' ? 'Ingen nye søknader akkurat nå.' : 'Ingen søknader her.'}</p>`;

@@ -23,15 +23,24 @@ const GJENG = [
   { gruppe: 'Staff', om: 'Hjelper spillere og holder orden på Discord og om bord.', hatt: 'headset', tomt: 'Staff legges ut her.', sok: 'Søk som staff', folk: [] },
 ];
 
+/* oppgave: spørsmålet søkeren får på tredje stopp. hatt og ting: hvordan figuren ser ut. */
 const STILLINGER = [
-  { id: 'overstyrmann', navn: 'Første styrmann', tekst: 'Styrer skipet fra brua og legger til kai.', hatt: 'kaptein' },
-  { id: 'styrmann', navn: 'Andre styrmann', tekst: 'Navigerer, følger radaren og hjelper ved kai.', hatt: 'kaptein' },
-  { id: 'maskin', navn: 'Maskinist', tekst: 'Passer motorene og maskinrommet.', hatt: 'hjelm' },
-  { id: 'dekk', navn: 'Matros', tekst: 'Fortøyer, åpner porter og viser biler på plass.', hatt: 'hjelm' },
-  { id: 'terminal', navn: 'Terminalvert', tekst: 'Sjekker inn passasjerer i Oslo og Kiel.', hatt: 'headset' },
-  { id: 'ombord', navn: 'Vert om bord', tekst: 'Resepsjon, restaurant og hjelp på turen.', hatt: 'headset' },
-  { id: 'staff', navn: 'Staff', tekst: 'Holder orden på Discord og i spillet.', hatt: 'headset' },
-  { id: 'utvikler', navn: 'Utvikler', tekst: 'Bygger, modellerer eller skripter.', hatt: 'hjelm' },
+  { id: 'overstyrmann', navn: 'Første styrmann', tekst: 'Styrer skipet fra brua og legger til kai.', hatt: 'kaptein', ting: 'striper',
+    oppgave: 'Dere legger til i Kiel. Det blåser kraftig, og skipet driver mot kaia. Hva gjør du?' },
+  { id: 'styrmann', navn: 'Andre styrmann', tekst: 'Navigerer, følger radaren og hjelper ved kai.', hatt: 'kaptein', ting: 'kikkert',
+    oppgave: 'Radaren viser en liten båt rett foran skipet. Hva sier du til første styrmann?' },
+  { id: 'maskin', navn: 'Maskinist', tekst: 'Passer motorene og maskinrommet.', hatt: 'hjelm', ting: 'nokkel',
+    oppgave: 'Den ene motoren stopper midt på Skagerrak. Hva gjør du først?' },
+  { id: 'dekk', navn: 'Matros', tekst: 'Fortøyer, åpner porter og viser biler på plass.', hatt: 'lue', ting: 'tau',
+    oppgave: 'En bil står feil på bildekket, og det er fem minutter til avgang. Hva gjør du?' },
+  { id: 'terminal', navn: 'Terminalvert', tekst: 'Sjekker inn passasjerer i Oslo og Kiel.', hatt: 'headset', ting: 'kort',
+    oppgave: 'Køen er lang, og en passasjer har mistet boardingkortet sitt. Hva gjør du?' },
+  { id: 'ombord', navn: 'Vert om bord', tekst: 'Resepsjon, restaurant og hjelp på turen.', hatt: 'har', ting: 'sloyfe',
+    oppgave: 'To passasjerer krangler om det samme bordet i restauranten. Hvordan løser du det?' },
+  { id: 'staff', navn: 'Staff', tekst: 'Holder orden på Discord og i spillet.', hatt: 'headset', ting: 'skjold',
+    oppgave: 'En spiller ødelegger turen for de andre med vilje. Hva gjør du?' },
+  { id: 'utvikler', navn: 'Utvikler', tekst: 'Bygger, modellerer eller skripter.', hatt: 'caps', ting: 'pc',
+    oppgave: 'Hva ville du ha bygget eller skriptet til skipet, og hvordan ville du ha startet?' },
 ];
 
 /* Der søknadene lagres. Nøkkelen er laget for å være synlig: den kan bare sende inn søknader.
