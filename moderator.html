@@ -24,6 +24,8 @@ a{color:var(--link)}
 .soft{color:var(--soft);max-width:60ch}
 .top{border-bottom:1px solid var(--line)}
 .top .w{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.top button{white-space:nowrap}
+#stittel:focus{outline:0}
 .top a{font-weight:800;color:var(--ink);text-decoration:none}
 main{padding-block:44px 90px}
 .boks{display:grid;gap:18px;justify-items:start}
@@ -50,10 +52,58 @@ dd{overflow-wrap:anywhere;white-space:pre-wrap}
 .st{font-weight:700}.st.godkjent{color:var(--link)}.st.avslatt{color:var(--err)}
 .folk li{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-block:16px;border-bottom:1px solid var(--line)}
 .folk b{display:block;font-size:19px}
-form{display:grid;gap:18px;margin-top:34px;max-width:480px}
-label{display:grid;gap:6px;font-weight:700}
-input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid light-dark(#b9c8c9,#3a5d64);border-radius:8px;padding:10px 13px;min-height:50px}
-form small{font-weight:400;color:var(--soft);font-size:15px}
+form{display:grid;gap:18px}
+#leggtil{margin-top:34px;max-width:480px}
+label{display:grid;gap:6px;font-weight:700;align-content:start}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid light-dark(#8fa3a5,#4d7178);border-radius:8px;padding:10px 13px;min-height:50px}
+input[type=time]{-webkit-appearance:none;appearance:none;text-align:start}
+textarea{min-height:92px;resize:vertical}
+[aria-invalid=true]{border-color:var(--err)}
+small{font-weight:400;color:var(--soft);font-size:15px}
+.ferr{color:var(--err);font-weight:700;font-size:15px}.ferr:empty{display:none}
+.kryss{display:flex;gap:12px;align-items:center;font-weight:500;min-height:44px;cursor:pointer}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;min-height:0;flex:none;margin:0;padding:0;accent-color:light-dark(#0d5d63,#3fb8ae)}
+.roller{display:flex;flex-wrap:wrap;gap:4px 24px}
+/* Turene */
+.rutetid{display:grid;gap:4px;font-size:21px;font-weight:700}
+.rutetid>span{display:grid;grid-template-columns:3em 1fr;gap:10px}
+#turliste dl{grid-template-columns:repeat(2,minmax(0,1fr))}#turliste .bred{grid-column:1/-1}@media(min-width:620px){#turliste dl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.innstilt .rutetid{text-decoration:line-through;color:var(--soft)}
+/* Turskjemaet */
+.skjema{display:grid;gap:36px 48px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:16px}
+legend{padding:0;margin-bottom:14px;font-size:23px;line-height:1.2;font-weight:800;letter-spacing:-.015em}
+#turform{gap:42px}
+.to{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.uke{display:grid;grid-template-columns:50px 1fr 50px;align-items:center;text-align:center;font-weight:700}
+.uke button{padding:0;font-size:26px;line-height:1}.uke small{display:block}
+.dager{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dager button{padding:8px 0;display:grid;justify-items:center;gap:1px;font-size:clamp(12px,3.9vw,16px);white-space:nowrap;line-height:1.25;min-height:64px;align-content:center}
+.dager b{font-size:20px}.dager button[aria-pressed=true]{background:var(--hull);border-color:var(--hull);color:#fff}
+.dager .har::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--orange)}
+.dager button:disabled{border-color:transparent;opacity:.4}
+.hurtig{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hurtig button{padding:6px 4px;font-weight:500;font-size:16px}
+#ledig{margin-top:10px;color:var(--ink)}
+.valg{display:grid;gap:10px}
+.valg label{display:flex;gap:14px;align-items:center;padding:12px 16px;border:2px solid var(--line);border-radius:8px;cursor:pointer}
+.valg label:has(:checked){border-color:var(--turk);background:light-dark(#eef8f6,#0f2d33)}
+.valg label:has(:focus-visible){outline:3px solid var(--orange);outline-offset:3px}.valg input:focus-visible{outline:0}
+.valg small{display:block}
+#regnet{padding-left:14px;border-left:4px solid var(--turk)}#regnet.feil{border-color:var(--err);color:var(--err);font-weight:700}
+.skjerm{border-radius:14px;overflow:hidden;background:#0a1520;color:#f2f6f8;border:6px solid #12666a;max-width:440px}
+.skjerm header{background:#14283a;padding:12px 18px;font-weight:700;border-bottom:4px solid #e7b45c}
+.skjerm div{padding:18px;display:grid;gap:12px}
+.skjerm h3{font-size:20px}
+.skjerm article{display:grid;grid-template-columns:auto 1fr;gap:0 16px;padding:14px 16px;border-radius:10px;background:#14283a;border-left:6px solid #60e08c}
+.skjerm time{font-size:27px;font-weight:800;color:#e7b45c;line-height:1.2}
+.skjerm b{font-size:18px;overflow-wrap:anywhere}.skjerm p{font-size:14px;color:#a9bdca;grid-column:2;overflow-wrap:anywhere}.skjerm .ok{color:#60e08c;font-weight:700}
+@media(min-width:820px){.skjema{grid-template-columns:minmax(0,1fr) 340px}.vis{position:sticky;top:24px;align-self:start}}
+/* Hele skjermen: ingen tilgang */
+#sperre{position:fixed;inset:0;z-index:9;overflow:auto;background:#0d4a50;color:#fff;display:grid;place-items:center;padding:32px 24px}
+#sperre>div{max-width:560px;display:grid;gap:20px;justify-items:start}
+#sperre h1{font-size:clamp(40px,10vw,68px)}#sperre p{color:#d5eae8;max-width:44ch}
+#sperre svg{width:min(100%,420px);height:auto}
+#sperre button{border-color:#ffffff66;color:#fff}#sperre button:hover{border-color:#fff}#sperre .hoved{background:#fff;border-color:#fff;color:#0d4a50}
 #beskjed{padding:13px 16px;border-radius:8px;background:light-dark(#e6f4f2,#12363c);margin-bottom:22px}
 #beskjed.feil{background:light-dark(#fdeceA,#3a1f1c);color:var(--err)}
 code{font:inherit;font-weight:700;user-select:all;overflow-wrap:anywhere}
@@ -64,25 +114,59 @@ code{font:inherit;font-weight:700;user-select:all;overflow-wrap:anywhere}
 <main class="w">
   <p id="beskjed" role="status" hidden></p>
   <section id="laster"><p class="soft">Laster …</p></section>
-  <section id="inn" class="boks" hidden><h1>For moderatorer</h1><p class="soft">Logg inn med Discord for å lese søknadene. Du må ha fått tilgang først.</p><button type="button" class="hoved" id="logginn">Logg inn med Discord</button></section>
-  <section id="nei" class="boks" hidden><h1>Du har ikke tilgang ennå</h1><p class="soft">Send denne Discord-ID-en til eieren av prosjektet, så kan du bli lagt til:</p><p><code id="minid"></code></p><button type="button" id="igjen">Prøv igjen</button></section>
+  <section id="inn" class="boks" hidden><h1>For moderatorer og hostere</h1><p class="soft">Logg inn med Discord for å lese søknader eller legge ut turer. Du må ha fått tilgang først.</p><button type="button" class="hoved" id="logginn">Logg inn med Discord</button></section>
+  <section id="sperre" hidden><div>
+    <svg viewBox="0 0 420 150" aria-hidden="true"><path fill="#083439" d="M0 138h420v12H0z"/><rect x="34" y="46" width="44" height="92" rx="6" fill="#f2f6f6"/><rect x="34" y="102" width="44" height="12" fill="#ef7d3c"/><circle cx="56" cy="30" r="15" fill="#ff5a4d"/><circle cx="51" cy="25" r="4" fill="#ffc2bc"/><rect x="50" y="42" width="12" height="8" fill="#c4d6d6"/><rect x="56" y="64" width="330" height="20" rx="4" fill="#f2f6f6"/><path fill="#ef7d3c" d="M106 64h34l-12 20H94zM174 64h34l-12 20h-34zM242 64h34l-12 20h-34zM310 64h34l-12 20h-34z"/><rect x="376" y="84" width="10" height="54" fill="#c4d6d6"/></svg>
+    <h1 id="stittel" tabindex="-1">Du har ikke tilgang</h1><p id="stekst"></p><p>Discord-ID-en din er <code id="minid"></code></p>
+    <div class="knapper"><button type="button" class="hoved" id="tilbake"></button><button type="button" id="sut">Logg ut</button></div>
+  </div></section>
   <section id="app" hidden>
     <div class="topp"><h1 id="tittel">Søknader</h1><p class="soft" id="hvem"></p></div>
-    <div class="faner" role="tablist" id="faner" hidden><button type="button" role="tab" data-fane="soknader" aria-selected="true">Søknader</button><button type="button" role="tab" data-fane="tilgang" aria-selected="false">Tilgang</button></div>
+    <div class="faner" role="tablist" id="faner"><button type="button" role="tab" data-fane="soknader">Søknader</button><button type="button" role="tab" data-fane="turer">Turer</button><button type="button" role="tab" data-fane="tilgang" id="tilgangfane" hidden>Tilgang</button></div>
     <div id="f-soknader"><div class="filter" id="filter"></div><div id="liste"></div></div>
+    <div id="f-turer" hidden>
+      <div id="turoversikt"><div class="boks"><p class="soft">Turene du legger ut her, kan bestilles på innsjekkingsskjermen i spillet. Hver tur går fra Oslo til Kiel og tilbake igjen.</p><button type="button" class="hoved" id="nytur">Lag ny tur</button></div><div id="turliste"></div></div>
+      <div id="turskjema" class="skjema" hidden>
+        <form id="turform" novalidate>
+          <fieldset><legend>Når går turen?</legend>
+            <input type="hidden" id="dato">
+            <div class="uke"><button type="button" id="ukeminus" aria-label="Uka før">‹</button><p id="ukenavn" aria-live="polite"></p><button type="button" id="ukepluss" aria-label="Uka etter">›</button></div>
+            <div class="dager" id="dager" role="group" aria-label="Dag"></div>
+            <label for="kl">Klokkeslett fra Oslo<input type="time" id="kl" required><span class="ferr" id="e-kl"></span></label>
+            <div class="hurtig" id="hurtig"><button type="button" data-om="15">Om 15 min</button><button type="button" data-om="30">Om 30 min</button><button type="button" data-om="60">Om 1 time</button></div>
+            <label for="opphold">Returen fra Kiel går<select id="opphold"><option value="60">1 time etter avgang (raskest)</option><option value="75">1 time og 15 minutter etter</option><option value="90">1 time og 30 minutter etter</option><option value="120">2 timer etter</option><option value="180">3 timer etter</option></select></label>
+            <div id="regnet" aria-live="polite"><p id="regntekst"></p><button type="button" id="ledig" hidden></button></div>
+            <p class="soft" id="opptatte"></p></fieldset>
+          <fieldset><legend>Hva slags tur er det?</legend><div class="valg" id="slag"></div></fieldset>
+          <fieldset><legend>Hvem er med på jobb?</legend>
+            <label for="vert">Host<input id="vert" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"><small>Roblox-navnet til den som har ansvaret for turen. Det vises på skjermen og billetten.</small><span class="ferr" id="e-vert"></span></label>
+            <div class="to"><label for="forste">Førstestyrmann<input id="forste" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"><small>Roblox-navn</small><span class="ferr" id="e-forste"></span></label><label for="andre">Annenstyrmann<input id="andre" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"><small>Roblox-navn</small><span class="ferr" id="e-andre"></span></label></div>
+            <label for="mannskap">Resten av mannskapet (valgfritt)<textarea id="mannskap" maxlength="300"></textarea><small>For eksempel hvem som er i terminalen, på dekk og i maskinen.</small></label></fieldset>
+          <fieldset><legend>Notat (valgfritt)</legend><label for="notat"><span class="soft" style="font-weight:400">Bare hostere kan lese dette. Det vises ikke i spillet.</span><textarea id="notat" maxlength="500"></textarea></label></fieldset>
+          <fieldset><legend>Er alt avtalt?</legend>
+            <label class="kryss"><input type="checkbox" id="k1">Begge styrmennene har sagt ja til tidspunktet</label>
+            <label class="kryss"><input type="checkbox" id="k2">Hosten er i Oslo-terminalen 15 minutter før avgang</label>
+            <label class="kryss"><input type="checkbox" id="k3">Turen blir innstilt her hvis den ikke blir noe av</label><span class="ferr" id="e-kryss"></span></fieldset>
+          <div class="knapper"><button type="submit" class="hoved" id="leggut">Legg ut turen</button><button type="button" id="avbryt">Avbryt</button></div>
+          <p class="ferr" id="e-send" role="alert"></p>
+        </form>
+        <aside class="vis"><p class="soft" style="margin-bottom:12px">Omtrent slik ser turen ut på innsjekkingsskjermen:</p><div class="skjerm" id="skjerm"></div></aside>
+      </div>
+    </div>
     <div id="f-tilgang" hidden>
-      <p class="soft">Moderatorer kan lese søknader og sette dem til godkjent eller avslått. Bare du kan se og endre denne lista.</p>
+      <p class="soft">Moderatorer kan lese søknader og sette dem til godkjent eller avslått. Hostere kan legge ut turer. Bare du kan se og endre denne lista.</p>
       <ul class="folk" id="folk"></ul>
-      <form id="leggtil" novalidate><h2>Legg til moderator</h2>
+      <form id="leggtil" novalidate><h2>Legg til en person</h2>
         <label for="mnavn">Navn<input id="mnavn" maxlength="40" autocomplete="off"></label>
         <label for="mid">Discord-ID<input id="mid" inputmode="numeric" maxlength="20" autocomplete="off"><small>Et langt tall. Slå på utviklermodus i Discord, hold på personen og velg «Kopier bruker-ID».</small></label>
+        <div class="roller"><label class="kryss"><input type="checkbox" id="mmod" checked>Moderator</label><label class="kryss"><input type="checkbox" id="mhost">Hoster</label></div>
         <div><button class="hoved" type="submit">Gi tilgang</button></div>
       </form>
     </div>
   </section>
 </main>
 <script src="bibliotek/supabase.js"></script>
-<script src="innhold.js?v=2"></script>
-<script src="moderator.js?v=2"></script>
+<script src="innhold.js?v=3"></script>
+<script src="moderator.js?v=3"></script>
 </body>
 </html>
