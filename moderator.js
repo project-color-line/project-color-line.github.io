@@ -152,7 +152,7 @@ const tegnTurer = () => {
   $('turliste').innerHTML = turer.map(t => {
     const naa = new Date(), igang = new Date(t.naar) <= naa, slutt = salg(t.naar, t.salgstopp), slutt2 = salg(t.retur, t.salgstopp), apent = t.status === 'apen' && slutt2 > naa;
     const status = t.status === 'innstilt' ? 'Innstilt' : !apent ? 'Billettsalget er stoppet' : slutt > naa ? 'Billettene selges' : 'Bare returen selges';
-    const felt = [['Type', SLAG[t.slag - 1][0]], ['Host', t.vert], ['Lagt ut av', t.lagt_ut_av], ['Førstestyrmann', t.forste], ['Annenstyrmann', t.andre], ['Salget stopper', `${nar(slutt, t.naar)}, returen ${nar(slutt2, t.naar)}`]];
+    const felt = [['Type', SLAG[t.slag - 1][0]], ['Host', t.vert], ['Lagt ut av', t.lagt_ut_av + (t.fra_spillet ? ' (i spillet)' : '')], ['Førstestyrmann', t.forste], ['Annenstyrmann', t.andre], ['Salget stopper', `${nar(slutt, t.naar)}, returen ${nar(slutt2, t.naar)}`]];
     return `<article class="s ${esc(t.status)}" data-id="${esc(t.id)}"><header><h2>${esc(dag(t.naar))}</h2><span class="st ${apent ? 'godkjent' : 'avslatt'}">${status}</span></header>
     <div class="rutetid"><span>${kl(t.naar)}<span>Oslo til Kiel</span></span><span>${kl(t.retur)}<span>Kiel til Oslo${nestedag(t.naar, t.retur)}</span></span></div>
     <dl>${felt.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}${t.mannskap ? `<div class="bred"><dt>Resten av mannskapet</dt><dd>${esc(t.mannskap)}</dd></div>` : ''}${t.notat ? `<div class="bred"><dt>Notat</dt><dd>${esc(t.notat)}</dd></div>` : ''}</dl>
