@@ -84,6 +84,7 @@ legend{padding:0;margin-bottom:14px;font-size:23px;line-height:1.2;font-weight:8
 .dager button:disabled{border-color:transparent;opacity:.4}
 .hurtig{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hurtig button{padding:6px 4px;font-weight:500;font-size:16px}
 #ledig{margin-top:10px;color:var(--ink)}
+.bredere{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 .valg{display:grid;gap:10px}
 .valg label{display:flex;gap:14px;align-items:center;padding:12px 16px;border:2px solid var(--line);border-radius:8px;cursor:pointer}
 .valg label:has(:checked){border-color:var(--turk);background:light-dark(#eef8f6,#0f2d33)}
@@ -135,6 +136,9 @@ code{font:inherit;font-weight:700;user-select:all;overflow-wrap:anywhere}
             <label for="kl">Klokkeslett fra Oslo<input type="time" id="kl" required><span class="ferr" id="e-kl"></span></label>
             <div class="hurtig" id="hurtig"><button type="button" data-om="15">Om 15 min</button><button type="button" data-om="30">Om 30 min</button><button type="button" data-om="60">Om 1 time</button></div>
             <label for="opphold">Returen fra Kiel går<select id="opphold"><option value="60">1 time etter avgang (raskest)</option><option value="75">1 time og 15 minutter etter</option><option value="90">1 time og 30 minutter etter</option><option value="120">2 timer etter</option><option value="180">3 timer etter</option></select></label>
+            <div class="to bredere"><label for="stopp">Billettsalget stopper<select id="stopp"><option value="0">Når turen går</option><option value="5">5 minutter før</option><option value="10" selected>10 minutter før</option><option value="15">15 minutter før</option><option value="30">30 minutter før</option><option value="60">1 time før</option><option value="120">2 timer før</option><option value="eget">Velg klokkeslett selv</option></select></label>
+              <label for="stoppkl" id="egetstopp" hidden>Salget stopper kl.<input type="time" id="stoppkl"><span class="ferr" id="e-stoppkl"></span></label></div>
+            <p class="soft" id="salget" aria-live="polite"></p>
             <div id="regnet" aria-live="polite"><p id="regntekst"></p><button type="button" id="ledig" hidden></button></div>
             <p class="soft" id="opptatte"></p></fieldset>
           <fieldset><legend>Hva slags tur er det?</legend><div class="valg" id="slag"></div></fieldset>
@@ -166,7 +170,7 @@ code{font:inherit;font-weight:700;user-select:all;overflow-wrap:anywhere}
   </section>
 </main>
 <script src="bibliotek/supabase.js"></script>
-<script src="innhold.js?v=3"></script>
-<script src="moderator.js?v=3"></script>
+<script src="innhold.js?v=4"></script>
+<script src="moderator.js?v=4"></script>
 </body>
 </html>

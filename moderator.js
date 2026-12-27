@@ -131,23 +131,27 @@ $('leggtil').onsubmit = async e => {
 
 /* Turer. Reglene er de samme som i spillet: skipet trenger 60 minutter til Kiel og 50 minutter hjem igjen. */
 const SLAG = [['Vanlig tur', 'Passasjerer og mannskap på en helt vanlig tur'], ['Kveldstur', 'En rolig tur på kvelden'], ['Opplæring av mannskap', 'Nye styrmenn og nytt mannskap øver'], ['Arrangement om bord', 'Noe ekstra skjer på skipet']];
-const TURFEIL = { ikke_tilgang: 'Du har ikke hoster-rollen lenger.', ikke_din: 'Du kan bare endre dine egne turer.', for_tidlig: 'Turen må gå minst fem minutter fram i tid.', for_sent: 'Turen kan ikke være mer enn tre måneder fram i tid.', opptatt: 'Skipet er på en annen tur da. Velg et annet tidspunkt.', for_mange: 'Det ligger ute for mange turer. Vent til noen er ferdige.', borte: 'Turen er innstilt eller ferdig.', dratt: 'Turen har alt gått og kan ikke endres.', ugyldig: 'Noe i skjemaet er feil. Se over det og prøv igjen.' };
-const FELT = ['dato', 'kl', 'opphold', 'vert', 'forste', 'andre', 'mannskap', 'notat'];
+const TURFEIL = { ikke_tilgang: 'Du har ikke hoster-rollen lenger.', ikke_din: 'Du kan bare endre dine egne turer.', for_tidlig: 'Turen må gå minst fem minutter fram i tid.', for_sent: 'Turen kan ikke være mer enn tre måneder fram i tid.', opptatt: 'Skipet er på en annen tur da. Velg et annet tidspunkt.', for_mange: 'Det ligger ute for mange turer. Vent til noen er ferdige.', borte: 'Turen er innstilt eller ferdig.', dratt: 'Turen har alt gått og kan ikke endres.', salg_over: 'Billettsalget ville vært over med en gang. La det stoppe nærmere avgang.', ugyldig: 'Noe i skjemaet er feil. Se over det og prøv igjen.' };
+const FELT = ['dato', 'kl', 'opphold', 'stopp', 'stoppkl', 'vert', 'forste', 'andre', 'mannskap', 'notat'];
 let turer = [], endrer = null;
 const turfeil = e => TURFEIL[e.message] || 'Det virket ikke. Sjekk nettet og prøv igjen.';
 const kl = d => new Date(d).toLocaleTimeString('no', { hour: '2-digit', minute: '2-digit' });
 const dag = d => { const s = new Date(d).toLocaleDateString('no', { weekday: 'long', day: 'numeric', month: 'long' }); return s[0].toUpperCase() + s.slice(1); };
 const nestedag = (a, b) => new Date(a).toDateString() === new Date(b).toDateString() ? '' : ' neste dag';
+const salg = (d, m) => new Date(new Date(d) - m * 6e4);
+const nar = (d, tur) => `${new Date(d).toDateString() === new Date(tur).toDateString() ? '' : dag(d).toLowerCase() + ' '}kl. ${kl(d)}`;
 const slaget = () => +(document.querySelector('[name=slag]:checked')?.value || 1);
 $('slag').innerHTML = SLAG.map(([n, t], i) => `<label><input type="radio" name="slag" value="${i + 1}"${i ? '' : ' checked'}><span>${n}<small>${t}</small></span></label>`).join('');
 
 const tegnTurer = () => {
   $('turliste').innerHTML = turer.map(t => {
-    const igang = new Date(t.naar) <= new Date(), felt = [['Type', SLAG[t.slag - 1][0]], ['Host', t.vert], ['Lagt ut av', t.lagt_ut_av], ['Førstestyrmann', t.forste], ['Annenstyrmann', t.andre]];
-    return `<article class="s ${esc(t.status)}" data-id="${esc(t.id)}"><header><h2>${esc(dag(t.naar))}</h2><span class="st ${t.status === 'apen' ? 'godkjent' : 'avslatt'}">${t.status === 'innstilt' ? 'Innstilt' : t.status === 'stengt' ? 'Innsjekkingen er stengt' : igang ? 'Turen er i gang' : 'Innsjekkingen er åpen'}</span></header>
+    const naa = new Date(), igang = new Date(t.naar) <= naa, slutt = salg(t.naar, t.salgstopp), slutt2 = salg(t.retur, t.salgstopp), apent = t.status === 'apen' && slutt2 > naa;
+    const status = t.status === 'innstilt' ? 'Innstilt' : !apent ? 'Billettsalget er stoppet' : slutt > naa ? 'Billettene selges' : 'Bare returen selges';
+    const felt = [['Type', SLAG[t.slag - 1][0]], ['Host', t.vert], ['Lagt ut av', t.lagt_ut_av], ['Førstestyrmann', t.forste], ['Annenstyrmann', t.andre], ['Salget stopper', `${nar(slutt, t.naar)}, returen ${nar(slutt2, t.naar)}`]];
+    return `<article class="s ${esc(t.status)}" data-id="${esc(t.id)}"><header><h2>${esc(dag(t.naar))}</h2><span class="st ${apent ? 'godkjent' : 'avslatt'}">${status}</span></header>
     <div class="rutetid"><span>${kl(t.naar)}<span>Oslo til Kiel</span></span><span>${kl(t.retur)}<span>Kiel til Oslo${nestedag(t.naar, t.retur)}</span></span></div>
     <dl>${felt.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}${t.mannskap ? `<div class="bred"><dt>Resten av mannskapet</dt><dd>${esc(t.mannskap)}</dd></div>` : ''}${t.notat ? `<div class="bred"><dt>Notat</dt><dd>${esc(t.notat)}</dd></div>` : ''}</dl>
-    ${t.min && t.status !== 'innstilt' ? `<div class="knapper">${igang ? '' : '<button type="button" data-endre>Endre</button>'}<button type="button" data-tur="${t.status === 'stengt' ? 'apen' : 'stengt'}">${t.status === 'stengt' ? 'Åpne innsjekkingen' : 'Steng innsjekkingen'}</button><button type="button" class="fare" data-tur="innstilt">Innstill turen</button></div>` : ''}</article>`;
+    ${t.min && t.status !== 'innstilt' ? `<div class="knapper">${igang ? '' : '<button type="button" data-endre>Endre</button>'}${slutt2 > naa ? `<button type="button" data-tur="${t.status === 'stengt' ? 'apen' : 'stengt'}">${t.status === 'stengt' ? 'Start billettsalget igjen' : 'Stopp billettsalget nå'}</button>` : ''}<button type="button" class="fare" data-tur="innstilt">Innstill turen</button></div>` : ''}</article>`;
   }).join('') || '<p class="soft" style="padding-block:28px">Det ligger ikke ute noen turer nå. Trykk «Lag ny tur» for å legge ut den første.</p>';
 };
 const hentTurer = async () => {
@@ -169,6 +173,12 @@ const ukenr = d => { const to = pluss(mandag(d), 3), forste = mandag(new Date(to
 const lengde = () => ($('opphold').value * 1 + 50) * MIN;
 const krasj = (a, l) => turer.find(t => t.id !== endrer && t.status !== 'innstilt' && +new Date(t.naar) < +a + l && +new Date(t.ferdig) > +a);
 const settTid = d => { $('dato').value = isodag(d); $('kl').value = d.toTimeString().slice(0, 5); };
+/* Minutter før avgang salget stopper. Et eget klokkeslett er alltid det siste før avgang, så 23:00 for en tur kl. 01:00 er kvelden før */
+const stopp = a => {
+  if ($('stopp').value !== 'eget') return +$('stopp').value;
+  const [t, m] = $('stoppkl').value.split(':').map(Number); if (!a || m === undefined) return null;
+  return (a.getHours() * 60 + a.getMinutes() - t * 60 - m + 1440) % 1440;
+};
 const rund = d => new Date(Math.ceil(d / (5 * MIN)) * 5 * MIN); // opp til hele fem minutter
 /* Uka og dagene. Dager som er over, kan ikke velges, og en prikk viser at det alt går en tur den dagen */
 const tegnUke = () => {
@@ -195,11 +205,15 @@ const regn = () => {
     let f = rund(new Date(Math.max(a, Date.now() + 10 * MIN))), x; while ((x = krasj(f, lengde()))) f = rund(new Date(x.ferdig));
     $('ledig').dataset.tid = +f; $('ledig').textContent = `Bruk første ledige tid: ${f.toDateString() === a.toDateString() ? '' : dag(f).toLowerCase() + ' '}kl. ${kl(f)}`;
   }
+  const st = stopp(a), over = a && st !== null && !forbi && !endrer && salg(a, st) <= Date.now() + MIN;
+  $('egetstopp').hidden = $('stopp').value !== 'eget'; $('salget').hidden = !a || st === null; $('salget').className = over ? 'ferr' : 'soft';
+  if (a && st !== null) $('salget').textContent = over ? TURFEIL.salg_over : `Ingen kan bestille fra Oslo etter ${nar(salg(a, st), a)}, eller returen etter ${nar(salg(hjem, st), a)}.`;
   const samme = turer.filter(t => t.id !== endrer && t.status !== 'innstilt' && [t.naar, t.ferdig].some(x => isodag(new Date(x)) === $('dato').value));
   $('opptatte').textContent = samme.length ? `Skipet er opptatt denne dagen kl. ${samme.map(t => `${kl(t.naar)} til ${kl(t.ferdig)}`).join(', ')}.` : 'Skipet er ledig hele denne dagen.';
-  $('skjerm').innerHTML = `<header>M/S COLOR LANE</header><div><h3>Velg avgang</h3><article><time>${a ? kl(a) : '--:--'}</time><b>Oslo – Kiel</b><p>${esc(SLAG[slaget() - 1][0])}</p><p>Vert: ${esc($('vert').value.trim() || 'Roblox-navn')}</p><p class="ok">INNSJEKKING ÅPEN</p></article></div>`;
-  return opptatt || forbi;
+  $('skjerm').innerHTML = `<header>M/S COLOR LANE</header><div><h3>Velg avgang</h3><article><time>${a ? kl(a) : '--:--'}</time><b>Oslo – Kiel</b><p>${esc(SLAG[slaget() - 1][0])}</p><p>Vert: ${esc($('vert').value.trim() || 'Roblox-navn')}</p>${a && st !== null ? `<p>Billetter selges til ${esc(nar(salg(a, st), a))}</p>` : ''}<p class="ok">INNSJEKKING ÅPEN</p></article></div>`;
+  return opptatt || forbi ? 'tid' : over ? 'salg' : '';
 };
+const stoppfelt = t => [...$('stopp').options].some(o => o.value === String(t.salgstopp)) ? { stopp: t.salgstopp } : { stopp: 'eget', stoppkl: salg(t.naar, t.salgstopp).toTimeString().slice(0, 5) };
 const lukkSkjema = () => { endrer = null; delete sessionStorage.tur; $('turskjema').hidden = true; $('turoversikt').hidden = false; $('tittel').textContent = 'Turer'; };
 const skjema = (t, v) => {
   endrer = t?.id || null; $('turform').reset();
@@ -213,12 +227,14 @@ const skjema = (t, v) => {
 };
 $('nytur').onclick = () => { si(''); const d = rund(new Date(Date.now() + 30 * MIN)); skjema(null, { dato: isodag(d), kl: d.toTimeString().slice(0, 5), vert: localStorage.vert || '' }); scrollTo(0, 0); };
 $('avbryt').onclick = () => { lukkSkjema(); scrollTo(0, 0); };
+$('stopp').onchange = () => { const d = avgang(); if ($('stopp').value === 'eget' && d && !$('stoppkl').value) { $('stoppkl').value = salg(d, 10).toTimeString().slice(0, 5); lagre(); regn(); } };
 $('turform').oninput = e => { const f = e.target, x = $('e-' + f.id); if (x) { x.textContent = ''; f.removeAttribute('aria-invalid'); } if (f.type === 'checkbox') $('e-kryss').textContent = ''; lagre(); regn(); };
 
 const NAVN = /^[A-Za-z0-9_]{3,20}$/;
 const sjekkTur = () => {
   const feil = [], f = (id, tekst) => { feil.push(id); $('e-' + id).textContent = tekst; $(id).setAttribute('aria-invalid', true); }, a = avgang();
-  if (!a) f('kl', 'Velg et klokkeslett.'); else if (regn()) f('kl', 'Velg et ledig tidspunkt.');
+  if (!a) f('kl', 'Velg et klokkeslett.'); else { const r = regn(); if (r === 'tid') f('kl', 'Velg et ledig tidspunkt.'); if (r === 'salg') feil.push('stopp'); }
+  if ($('stopp').value === 'eget' && !$('stoppkl').value) f('stoppkl', 'Velg et klokkeslett.');
   for (const id of ['vert', 'forste', 'andre']) if (!NAVN.test($(id).value.trim())) f(id, $(id).value.trim() ? 'Roblox-navn har 3 til 20 bokstaver, tall eller _.' : 'Skriv Roblox-navnet.');
   if (!feil.includes('andre') && $('forste').value.trim().toLowerCase() === $('andre').value.trim().toLowerCase()) f('andre', 'Det må være to forskjellige styrmenn.');
   if (![1, 2, 3].every(i => $('k' + i).checked)) { feil.push('k' + [1, 2, 3].find(i => !$('k' + i).checked)); $('e-kryss').textContent = 'Kryss av på alle tre før du legger ut turen.'; }
@@ -230,7 +246,7 @@ $('turform').onsubmit = async e => {
   if (!sjekkTur()) return;
   const b = $('leggut'), v = id => $(id).value.trim(), ny = !endrer, a = avgang();
   b.disabled = true;
-  const { error } = await db.rpc('lagre_tur', { p_id: endrer, p_naar: a.toISOString(), p_opphold: +v('opphold'), p_slag: slaget(), p_vert: v('vert'), p_forste: v('forste'), p_andre: v('andre'), p_mannskap: v('mannskap'), p_notat: v('notat') });
+  const { error } = await db.rpc('lagre_tur', { p_id: endrer, p_naar: a.toISOString(), p_opphold: +v('opphold'), p_slag: slaget(), p_vert: v('vert'), p_forste: v('forste'), p_andre: v('andre'), p_mannskap: v('mannskap'), p_notat: v('notat'), p_salgstopp: stopp(a) });
   b.disabled = false;
   if (error) { $('e-send').textContent = turfeil(error); return hentTurer().then(regn); }
   localStorage.vert = v('vert'); lukkSkjema(); await hentTurer(); scrollTo(0, 0);
@@ -239,13 +255,13 @@ $('turform').onsubmit = async e => {
 $('turliste').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const t = turer.find(x => x.id === b.closest('article').dataset.id);
-  if ('endre' in b.dataset) { si(''); const d = new Date(t.naar); skjema(t, { ...t, dato: isodag(d), kl: d.toTimeString().slice(0, 5), opphold: (new Date(t.retur) - d) / MIN, k: [true, true, true] }); return scrollTo(0, 0); }
+  if ('endre' in b.dataset) { si(''); const d = new Date(t.naar); skjema(t, { ...t, dato: isodag(d), kl: d.toTimeString().slice(0, 5), opphold: (new Date(t.retur) - d) / MIN, ...stoppfelt(t), k: [true, true, true] }); return scrollTo(0, 0); }
   const status = b.dataset.tur;
   if (status === 'innstilt' && !sikker(b, 'Sikker? Trykk igjen')) return;
   b.disabled = true;
   const { error } = await db.rpc('sett_turstatus', { p_id: t.id, p_status: status });
   if (error) { b.disabled = false; return si(turfeil(error), true); }
-  si({ apen: 'Innsjekkingen er åpen igjen.', stengt: 'Innsjekkingen er stengt. Ingen nye kan bestille turen.', innstilt: `Turen kl. ${kl(t.naar)} er innstilt.` }[status]); await hentTurer();
+  si({ apen: 'Billettene selges igjen.', stengt: 'Billettsalget er stoppet. Ingen nye kan bestille turen.', innstilt: `Turen kl. ${kl(t.naar)} er innstilt.` }[status]); await hentTurer();
 };
 
 if (new URLSearchParams(location.search).has('error')) { si('Innloggingen ble avbrutt. Prøv igjen.', true); history.replaceState(null, '', location.pathname); }
