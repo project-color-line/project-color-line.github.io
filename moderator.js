@@ -8,7 +8,13 @@ let soknader = [], filter = 'ny', eier = false, meg = {};
 
 const vis = n => { for (const s of ['laster', 'inn', 'sperre', 'app']) $(s).hidden = s !== n; };
 const si = (tekst, feil) => { $('beskjed').textContent = tekst; $('beskjed').hidden = !tekst; $('beskjed').className = feil ? 'feil' : ''; };
-const dato = d => new Date(d).toLocaleString('no', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+/* Alle tider er norsk tid med 24 timer, uansett hva telefonen til den som ser på er stilt inn på */
+const OSLO = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+const oslo = d => { const p = Object.fromEntries(OSLO.formatToParts(new Date(d)).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
+const isodag = d => oslo(d).slice(0, 10), kl = d => oslo(d).slice(11);
+const fraOslo = (dag, tid) => { const u = Date.parse(`${dag}T${tid}Z`); if (isNaN(u)) return null; let t = u; for (let i = 0; i < 2; i++) t = u - (Date.parse(oslo(t) + 'Z') - t); return new Date(t); };
+const skrevet = (iso, valg) => new Date(iso + 'T12:00Z').toLocaleDateString('no', { timeZone: 'UTC', day: 'numeric', month: 'long', ...valg });
+const dato = d => `${skrevet(isodag(d))} kl. ${kl(d)}`;
 
 /* Første trykk spør, andre trykk gjør det. Går tilbake etter fire sekunder. */
 const sikker = (knapp, spor) => {
@@ -135,11 +141,10 @@ const TURFEIL = { ikke_tilgang: 'Du har ikke hoster-rollen lenger.', ikke_din: '
 const FELT = ['dato', 'kl', 'opphold', 'stopp', 'stoppkl', 'vert', 'forste', 'andre', 'mannskap', 'notat'];
 let turer = [], endrer = null;
 const turfeil = e => TURFEIL[e.message] || 'Det virket ikke. Sjekk nettet og prøv igjen.';
-const kl = d => new Date(d).toLocaleTimeString('no', { hour: '2-digit', minute: '2-digit' });
-const dag = d => { const s = new Date(d).toLocaleDateString('no', { weekday: 'long', day: 'numeric', month: 'long' }); return s[0].toUpperCase() + s.slice(1); };
-const nestedag = (a, b) => new Date(a).toDateString() === new Date(b).toDateString() ? '' : ' neste dag';
+const stor = s => s[0].toUpperCase() + s.slice(1), dag = d => stor(skrevet(isodag(d), { weekday: 'long' }));
+const nestedag = (a, b) => isodag(a) === isodag(b) ? '' : ' neste dag';
 const salg = (d, m) => new Date(new Date(d) - m * 6e4);
-const nar = (d, tur) => `${new Date(d).toDateString() === new Date(tur).toDateString() ? '' : dag(d).toLowerCase() + ' '}kl. ${kl(d)}`;
+const nar = (d, tur) => `${isodag(d) === isodag(tur) ? '' : dag(d).toLowerCase() + ' '}kl. ${kl(d)}`;
 const slaget = () => +(document.querySelector('[name=slag]:checked')?.value || 1);
 $('slag').innerHTML = SLAG.map(([n, t], i) => `<label><input type="radio" name="slag" value="${i + 1}"${i ? '' : ' checked'}><span>${n}<small>${t}</small></span></label>`).join('');
 
@@ -164,56 +169,61 @@ const visTurer = () => { const u = lesUtkast(); u ? skjema(u.id && { id: u.id },
 /* Skjemaet */
 const lesUtkast = () => { try { return JSON.parse(sessionStorage.tur || 'null'); } catch { return null; } };
 const lagre = () => { sessionStorage.tur = JSON.stringify({ id: endrer, slag: slaget(), k: [1, 2, 3].map(i => $('k' + i).checked), ...Object.fromEntries(FELT.map(f => [f, $(f).value])) }); };
-const avgang = () => { const d = new Date(`${$('dato').value}T${$('kl').value}`); return isNaN(d) ? null : d; };
-const isodag = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const avgang = () => fraOslo($('dato').value, $('kl').value);
 const MIN = 6e4, UKER = 12;
-const pluss = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const mandag = d => pluss(d, -((d.getDay() + 6) % 7));
-const ukenr = d => { const to = pluss(mandag(d), 3), forste = mandag(new Date(to.getFullYear(), 0, 4)); return 1 + Math.round((mandag(d) - forste) / 6048e5); };
+/* Dagene i kalenderen er tekster som 2026-12-30, og ukene begynner på mandag */
+const pluss = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+const mandag = iso => pluss(iso, -((new Date(iso).getUTCDay() + 6) % 7));
+const uker = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 6048e5);
+const ukenr = iso => 1 + uker(mandag(pluss(mandag(iso), 3).slice(0, 4) + '-01-04'), mandag(iso));
 const lengde = () => ($('opphold').value * 1 + 50) * MIN;
 const krasj = (a, l) => turer.find(t => t.id !== endrer && t.status !== 'innstilt' && +new Date(t.naar) < +a + l && +new Date(t.ferdig) > +a);
-const settTid = d => { $('dato').value = isodag(d); $('kl').value = d.toTimeString().slice(0, 5); };
+const settTid = d => { $('dato').value = isodag(d); $('kl').value = kl(d); };
 /* Minutter før avgang salget stopper. Et eget klokkeslett er alltid det siste før avgang, så 23:00 for en tur kl. 01:00 er kvelden før */
 const stopp = a => {
   if ($('stopp').value !== 'eget') return +$('stopp').value;
   const [t, m] = $('stoppkl').value.split(':').map(Number); if (!a || m === undefined) return null;
-  return (a.getHours() * 60 + a.getMinutes() - t * 60 - m + 1440) % 1440;
+  const [x, y] = kl(a).split(':').map(Number); return (x * 60 + y - t * 60 - m + 1440) % 1440;
 };
+/* Klokkevelgeren: to lister, time og minutt. Verdien ligger i et skjult felt som 18:30 */
+for (const v of document.querySelectorAll('[data-klokke]')) v.innerHTML = [['t', 24, 1, 'time'], ['m', 60, 5, 'minutt']].map(([d, n, steg, navn]) => `<select id="${v.dataset.klokke}-${d}" data-tid="${v.dataset.klokke}" aria-label="${v.dataset.navn}, ${navn}">${Array.from({ length: n / steg }, (_, i) => `<option>${String(i * steg).padStart(2, '0')}</option>`).join('')}</select>`).join('<b aria-hidden="true">:</b>');
+const visKlokker = () => { for (const id of ['kl', 'stoppkl']) $(id).value.split(':').forEach((x, i) => {
+  const s = $(`${id}-${'tm'[i]}`); if (!s || !x) return; if (![...s.options].some(o => o.value === x)) s.add(new Option(x)); s.value = x; }); };
 const rund = d => new Date(Math.ceil(d / (5 * MIN)) * 5 * MIN); // opp til hele fem minutter
 /* Uka og dagene. Dager som er over, kan ikke velges, og en prikk viser at det alt går en tur den dagen */
 const tegnUke = () => {
-  const naa = new Date(), valgt = new Date($('dato').value + 'T00:00'), m = mandag(valgt), nr = Math.round((m - mandag(naa)) / 6048e5);
-  $('ukenavn').innerHTML = `${nr === 0 ? 'Denne uka' : nr === 1 ? 'Neste uke' : `Om ${nr} uker`}<small>Uke ${ukenr(m)}, ${m.toLocaleDateString('no', { day: 'numeric', month: 'long' })} til ${pluss(m, 6).toLocaleDateString('no', { day: 'numeric', month: 'long' })}</small>`;
+  const idag = isodag(Date.now()), m = mandag($('dato').value), nr = uker(mandag(idag), m);
+  $('ukenavn').innerHTML = `${nr === 0 ? 'Denne uka' : nr === 1 ? 'Neste uke' : `Om ${nr} uker`}<small>Uke ${ukenr(m)}, ${skrevet(m)} til ${skrevet(pluss(m, 6))}</small>`;
   $('ukeminus').disabled = nr <= 0; $('ukepluss').disabled = nr >= UKER;
   $('dager').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(i => {
-    const d = pluss(m, i), iso = isodag(d), har = turer.some(t => t.status !== 'innstilt' && new Date(t.naar).toDateString() === d.toDateString()), idag = d.toDateString() === naa.toDateString();
-    return `<button type="button" data-dag="${iso}" aria-pressed="${iso === $('dato').value}" aria-label="${esc(dag(d))}${idag ? ', i dag' : ''}${har ? ', har en tur' : ''}"${har ? ' class="har"' : ''}${d < pluss(naa, 0) ? ' disabled' : ''}>${idag ? 'I dag' : ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'][i]}<b>${d.getDate()}</b></button>`;
+    const iso = pluss(m, i), har = turer.some(t => t.status !== 'innstilt' && isodag(t.naar) === iso);
+    return `<button type="button" data-dag="${iso}" aria-pressed="${iso === $('dato').value}" aria-label="${stor(skrevet(iso, { weekday: 'long' }))}${iso === idag ? ', i dag' : ''}${har ? ', har en tur' : ''}"${har ? ' class="har"' : ''}${iso < idag ? ' disabled' : ''}>${iso === idag ? 'I dag' : ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'][i]}<b>${+iso.slice(8)}</b></button>`;
   }).join('');
 };
-const byttUke = n => { const naa = pluss(new Date(), 0), d = pluss(new Date($('dato').value + 'T00:00'), n * 7); $('dato').value = isodag(d < naa ? naa : d); lagre(); regn(); };
+const byttUke = n => { const idag = isodag(Date.now()), d = pluss($('dato').value, n * 7); $('dato').value = d < idag ? idag : d; lagre(); regn(); };
 $('ukeminus').onclick = () => byttUke(-1); $('ukepluss').onclick = () => byttUke(1);
 $('dager').onclick = e => { const b = e.target.closest('[data-dag]'); if (!b) return; $('dato').value = b.dataset.dag; lagre(); regn(); $('dager').querySelector('[aria-pressed=true]').focus(); };
 $('hurtig').onclick = e => { const m = e.target.dataset.om; if (m) { settTid(rund(new Date(Date.now() + m * MIN))); lagre(); regn(); } };
-$('ledig').onclick = () => { settTid(new Date(+$('ledig').dataset.tid)); lagre(); regn(); $('kl').focus(); };
+$('ledig').onclick = () => { settTid(new Date(+$('ledig').dataset.tid)); lagre(); regn(); $('kl-t').focus(); };
 const regn = () => {
   if (!$('dato').value) return;
   const a = avgang(), r = $('regnet'), hjem = a && new Date(+a + $('opphold').value * MIN), klar = a && new Date(+a + lengde()), opptatt = a && krasj(a, lengde()), forbi = a && a < Date.now() + 5 * MIN;
-  tegnUke(); $('e-kl').textContent = ''; $('kl').removeAttribute('aria-invalid');
+  tegnUke(); visKlokker(); $('e-kl').textContent = ''; for (const x of ['kl-t', 'kl-m']) $(x).removeAttribute('aria-invalid');
   r.className = opptatt || forbi ? 'feil' : ''; r.hidden = !a; $('ledig').hidden = !(opptatt || forbi);
   if (a) $('regntekst').textContent = forbi ? 'Klokka er passert det tidspunktet.' : opptatt ? `Skipet er opptatt da. Turen kl. ${kl(opptatt.naar)} er ferdig kl. ${kl(opptatt.ferdig)}.` : `Returen fra Kiel går kl. ${kl(hjem)}${nestedag(a, hjem)}. Skipet er klart i Oslo igjen kl. ${kl(klar)}.`;
   if (opptatt || forbi) { // første tidspunkt etter det valgte der skipet er ledig lenge nok
     let f = rund(new Date(Math.max(a, Date.now() + 10 * MIN))), x; while ((x = krasj(f, lengde()))) f = rund(new Date(x.ferdig));
-    $('ledig').dataset.tid = +f; $('ledig').textContent = `Bruk første ledige tid: ${f.toDateString() === a.toDateString() ? '' : dag(f).toLowerCase() + ' '}kl. ${kl(f)}`;
+    $('ledig').dataset.tid = +f; $('ledig').textContent = `Bruk første ledige tid: ${isodag(f) === isodag(a) ? '' : dag(f).toLowerCase() + ' '}kl. ${kl(f)}`;
   }
   const st = stopp(a), over = a && st !== null && !forbi && !endrer && salg(a, st) <= Date.now() + MIN;
   $('egetstopp').hidden = $('stopp').value !== 'eget'; $('salget').hidden = !a || st === null; $('salget').className = over ? 'ferr' : 'soft';
   if (a && st !== null) $('salget').textContent = over ? TURFEIL.salg_over : `Ingen kan bestille fra Oslo etter ${nar(salg(a, st), a)}, eller returen etter ${nar(salg(hjem, st), a)}.`;
-  const samme = turer.filter(t => t.id !== endrer && t.status !== 'innstilt' && [t.naar, t.ferdig].some(x => isodag(new Date(x)) === $('dato').value));
+  const samme = turer.filter(t => t.id !== endrer && t.status !== 'innstilt' && [t.naar, t.ferdig].some(x => isodag(x) === $('dato').value));
   $('opptatte').textContent = samme.length ? `Skipet er opptatt denne dagen kl. ${samme.map(t => `${kl(t.naar)} til ${kl(t.ferdig)}`).join(', ')}.` : 'Skipet er ledig hele denne dagen.';
   $('skjerm').innerHTML = `<header>M/S COLOR LANE</header><div><h3>Velg avgang</h3><article><time>${a ? kl(a) : '--:--'}</time><b>Oslo – Kiel</b><p>${esc(SLAG[slaget() - 1][0])}</p><p>Vert: ${esc($('vert').value.trim() || 'Roblox-navn')}</p>${a && st !== null ? `<p>Billetter selges til ${esc(nar(salg(a, st), a))}</p>` : ''}<p class="ok">INNSJEKKING ÅPEN</p></article></div>`;
   return opptatt || forbi ? 'tid' : over ? 'salg' : '';
 };
-const stoppfelt = t => [...$('stopp').options].some(o => o.value === String(t.salgstopp)) ? { stopp: t.salgstopp } : { stopp: 'eget', stoppkl: salg(t.naar, t.salgstopp).toTimeString().slice(0, 5) };
+const stoppfelt = t => [...$('stopp').options].some(o => o.value === String(t.salgstopp)) ? { stopp: t.salgstopp } : { stopp: 'eget', stoppkl: kl(salg(t.naar, t.salgstopp)) };
 const lukkSkjema = () => { endrer = null; delete sessionStorage.tur; $('turskjema').hidden = true; $('turoversikt').hidden = false; $('tittel').textContent = 'Turer'; };
 const skjema = (t, v) => {
   endrer = t?.id || null; $('turform').reset();
@@ -225,20 +235,19 @@ const skjema = (t, v) => {
   $('leggut').textContent = endrer ? 'Lagre endringene' : 'Legg ut turen'; $('tittel').textContent = endrer ? 'Endre tur' : 'Ny tur';
   $('turoversikt').hidden = true; $('turskjema').hidden = false; regn();
 };
-$('nytur').onclick = () => { si(''); const d = rund(new Date(Date.now() + 30 * MIN)); skjema(null, { dato: isodag(d), kl: d.toTimeString().slice(0, 5), vert: localStorage.vert || '' }); scrollTo(0, 0); };
+$('nytur').onclick = () => { si(''); const d = rund(new Date(Date.now() + 30 * MIN)); skjema(null, { dato: isodag(d), kl: kl(d), vert: localStorage.vert || '' }); scrollTo(0, 0); };
 $('avbryt').onclick = () => { lukkSkjema(); scrollTo(0, 0); };
-$('stopp').onchange = () => { const d = avgang(); if ($('stopp').value === 'eget' && d && !$('stoppkl').value) { $('stoppkl').value = salg(d, 10).toTimeString().slice(0, 5); lagre(); regn(); } };
-$('turform').oninput = e => { const f = e.target, x = $('e-' + f.id); if (x) { x.textContent = ''; f.removeAttribute('aria-invalid'); } if (f.type === 'checkbox') $('e-kryss').textContent = ''; lagre(); regn(); };
+$('stopp').onchange = () => { const d = avgang(); if ($('stopp').value === 'eget' && d && !$('stoppkl').value) { $('stoppkl').value = kl(salg(d, 10)); lagre(); regn(); } };
+$('turform').oninput = e => { const f = e.target, t = f.dataset.tid; if (t) $(t).value = `${$(t + '-t').value}:${$(t + '-m').value}`; const x = $('e-' + f.id); if (x) { x.textContent = ''; f.removeAttribute('aria-invalid'); } if (f.type === 'checkbox') $('e-kryss').textContent = ''; lagre(); regn(); };
 
 const NAVN = /^[A-Za-z0-9_]{3,20}$/;
 const sjekkTur = () => {
-  const feil = [], f = (id, tekst) => { feil.push(id); $('e-' + id).textContent = tekst; $(id).setAttribute('aria-invalid', true); }, a = avgang();
+  const feil = [], f = (id, tekst) => { feil.push(id); $('e-' + id).textContent = tekst; for (const x of $(id + '-t') ? [id + '-t', id + '-m'] : [id]) $(x).setAttribute('aria-invalid', true); }, a = avgang();
   if (!a) f('kl', 'Velg et klokkeslett.'); else { const r = regn(); if (r === 'tid') f('kl', 'Velg et ledig tidspunkt.'); if (r === 'salg') feil.push('stopp'); }
-  if ($('stopp').value === 'eget' && !$('stoppkl').value) f('stoppkl', 'Velg et klokkeslett.');
   for (const id of ['vert', 'forste', 'andre']) if (!NAVN.test($(id).value.trim())) f(id, $(id).value.trim() ? 'Roblox-navn har 3 til 20 bokstaver, tall eller _.' : 'Skriv Roblox-navnet.');
   if (!feil.includes('andre') && $('forste').value.trim().toLowerCase() === $('andre').value.trim().toLowerCase()) f('andre', 'Det må være to forskjellige styrmenn.');
   if (![1, 2, 3].every(i => $('k' + i).checked)) { feil.push('k' + [1, 2, 3].find(i => !$('k' + i).checked)); $('e-kryss').textContent = 'Kryss av på alle tre før du legger ut turen.'; }
-  if (feil.length) $(feil[0]).focus();
+  if (feil.length) ($(feil[0] + '-t') || $(feil[0])).focus();
   return !feil.length;
 };
 $('turform').onsubmit = async e => {
@@ -255,7 +264,7 @@ $('turform').onsubmit = async e => {
 $('turliste').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const t = turer.find(x => x.id === b.closest('article').dataset.id);
-  if ('endre' in b.dataset) { si(''); const d = new Date(t.naar); skjema(t, { ...t, dato: isodag(d), kl: d.toTimeString().slice(0, 5), opphold: (new Date(t.retur) - d) / MIN, ...stoppfelt(t), k: [true, true, true] }); return scrollTo(0, 0); }
+  if ('endre' in b.dataset) { si(''); const d = new Date(t.naar); skjema(t, { ...t, dato: isodag(d), kl: kl(d), opphold: (new Date(t.retur) - d) / MIN, ...stoppfelt(t), k: [true, true, true] }); return scrollTo(0, 0); }
   const status = b.dataset.tur;
   if (status === 'innstilt' && !sikker(b, 'Sikker? Trykk igjen')) return;
   b.disabled = true;
