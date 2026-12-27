@@ -2,7 +2,7 @@
    La feltet stå tomt ('') når du ikke har det ennå, så viser siden «Kommer snart». */
 
 const LENKER = [
-  { id: 'discord', navn: 'Discord', tekst: 'Nyheter, avganger og svar på søknader', url: '' },
+  { id: 'discord', navn: 'Discord', tekst: 'Nyheter, avganger og svar på søknader', url: 'https://discord.gg/72b9Kd377' },
   { id: 'spill', navn: 'Spillet på Roblox', tekst: 'Her går du om bord når spillet åpner', url: '' },
   { id: 'gruppe', navn: 'Roblox-gruppa', tekst: 'Bli medlem og få rollen din i spillet', url: '' },
   { id: 'tiktok', navn: 'TikTok', tekst: 'Korte klipp fra byggingen', url: '' },
