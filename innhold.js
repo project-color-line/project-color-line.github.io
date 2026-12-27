@@ -6,7 +6,6 @@ const LENKER = [
   { id: 'spill', navn: 'Spillet på Roblox', tekst: 'Her går du om bord når spillet åpner', url: '' },
   { id: 'gruppe', navn: 'Roblox-gruppa', tekst: 'Bli medlem og få rollen din i spillet', url: '' },
   { id: 'tiktok', navn: 'TikTok', tekst: 'Korte klipp fra byggingen', url: '' },
-  { id: 'youtube', navn: 'YouTube', tekst: 'Lengre videoer og hele turer', url: '' },
 ];
 
 /* bilde: filnavn i mappa bilder/. rolle: det som står under navnet. intro er valgfri.
