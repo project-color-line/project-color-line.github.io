@@ -14,7 +14,6 @@ const LENKER = [
 const GJENG = [
   { gruppe: 'Prosjektledere', om: 'Den høyeste rollen i prosjektet.', stor: true, hatt: 'kaptein', folk: [
     { navn: 'Trond_dev', rolle: 'Prosjektleder', bilde: 'folk-trond.jpg', intro: '' },
-    { navn: 'NorthX', rolle: 'Prosjektleder', bilde: 'folk-northx.jpg', intro: '' },
     { navn: 'Even (ELG)', rolle: 'Prosjektleder og utvikleransvarlig', bilde: 'folk-even.jpg', intro: '' },
   ] },
   { gruppe: 'Konsernsjef', om: 'Medeier i prosjektet.', stor: true, hatt: 'kaptein', folk: [
