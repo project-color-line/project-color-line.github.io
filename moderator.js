@@ -353,7 +353,7 @@ const regn = () => {
   }
   const samme = turer.filter(t => t.id !== endrer && t.status !== 'innstilt' && [t.naar, t.ferdig].some(x => isodag(x) === $('dato').value));
   $('opptatte').textContent = samme.length ? `Skipet er opptatt denne dagen kl. ${samme.map(t => `${kl(t.naar)} til ${kl(t.ferdig)}`).join(', ')}.` : 'Skipet er ledig hele denne dagen.';
-  $('skjerm').innerHTML = `<header>M/S COLOR LANE</header><div><h3>Velg avgang</h3><article><time>${kl(a)}</time><b>Oslo – Kiel</b><p>Tilbake i Oslo ca. ${kl(hjem)}</p><p>${esc(SLAG[slaget() - 1][0])}</p><p>Vert: ${esc($('vert').value.trim() || 'Roblox-navn')}</p><p>Billettsalg til ${esc(nar(salg(a, st), a))}</p><p class="ok">INNSJEKKING ÅPEN</p></article></div>`;
+  $('skjerm').innerHTML = `<header>MS NORDIC STAR</header><div><h3>Velg avgang</h3><article><time>${kl(a)}</time><b>Oslo – Kiel</b><p>Tilbake i Oslo ca. ${kl(hjem)}</p><p>${esc(SLAG[slaget() - 1][0])}</p><p>Vert: ${esc($('vert').value.trim() || 'Roblox-navn')}</p><p>Billettsalg til ${esc(nar(salg(a, st), a))}</p><p class="ok">INNSJEKKING ÅPEN</p></article></div>`;
   return opptatt || forbi ? 'kl' : kort || lang ? 'tilbake' : sent || over ? 'stoppkl' : '';
 };
 const lukkSkjema = () => { endrer = null; delete sessionStorage.tur; $('turskjema').hidden = true; $('turoversikt').hidden = false; $('tittel').textContent = 'Turer'; };
