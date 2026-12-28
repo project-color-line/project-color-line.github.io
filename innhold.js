@@ -16,8 +16,9 @@ const GJENG = [
     { navn: 'Trond_dev', rolle: 'Prosjektleder', bilde: 'folk-trond.jpg', intro: '' },
     { navn: 'Even (ELG)', rolle: 'Prosjektleder og utvikleransvarlig', bilde: 'folk-even.jpg', intro: '' },
   ] },
-  { gruppe: 'Konsernsjef', om: 'Medeier i prosjektet.', stor: true, hatt: 'kaptein', folk: [
+  { gruppe: 'Konsernsjefer', om: 'Medeiere i prosjektet.', stor: true, hatt: 'kaptein', folk: [
     { navn: 'Lucas', rolle: 'Konsernsjef', bilde: '', intro: '' },
+    { navn: 'MR_ducky', rolle: 'Konsernsjef', bilde: 'folk-ducky.jpg', intro: '' },
   ] },
   { gruppe: 'Utviklere', om: 'Modellerer, skripter og tester.', hatt: 'hjelm', tomt: 'Utviklerne legges ut her.', sok: 'Søk som utvikler', folk: [] },
   { gruppe: 'Staff', om: 'Hjelper spillere og holder orden på Discord og om bord.', hatt: 'headset', tomt: 'Staff legges ut her.', sok: 'Søk som staff', folk: [] },
