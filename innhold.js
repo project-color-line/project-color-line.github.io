@@ -11,6 +11,7 @@ const LENKER = [
 /* Gruppene på «Vår gjeng», med den høyeste først. Folkene og bildene legger eieren inn på moderatorsiden, under Gjengen. */
 const GJENG = [
   { id: 'prosjektledere', gruppe: 'Prosjektledere', rolle: 'Prosjektleder', om: 'Den høyeste rollen i prosjektet.', stor: true, hatt: 'kaptein' },
+  { id: 'nestledere', gruppe: 'Nestleder', rolle: 'Nestleder', om: 'Hjelper prosjektlederne med å styre prosjektet.', stor: true, hatt: 'kaptein' },
   { id: 'konsernsjefer', gruppe: 'Konsernsjefer', rolle: 'Konsernsjef', om: 'Medeiere i prosjektet.', stor: true, hatt: 'kaptein' },
   { id: 'utviklere', gruppe: 'Utviklere', rolle: 'Utvikler', om: 'Modellerer, skripter og tester.', hatt: 'hjelm', tomt: 'Utviklerne legges ut her.', sok: 'Søk som utvikler' },
   { id: 'staff', gruppe: 'Staff', rolle: 'Staff', om: 'Hjelper spillere og holder orden på Discord og om bord.', hatt: 'headset', tomt: 'Staff legges ut her.', sok: 'Søk som staff' },
