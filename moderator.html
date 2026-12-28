@@ -2,7 +2,7 @@
 <html lang="no">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src https://rigwtkxfkhjcygrzoxpo.supabase.co; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src https://rigwtkxfkhjcygrzoxpo.supabase.co; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://rigwtkxfkhjcygrzoxpo.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -35,7 +35,7 @@ button:disabled{opacity:.55;cursor:default}
 .hoved{background:var(--hull);border-color:var(--hull);color:#fff}
 .fare{color:var(--err)}
 .topp{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;margin-bottom:26px}
-.faner{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.faner{display:flex;gap:clamp(10px,4.5vw,24px);font-size:clamp(15px,4.3vw,17px);border-bottom:1px solid var(--line);margin-bottom:26px}
 .faner button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 0;color:var(--soft)}
 .faner button[aria-selected=true]{color:var(--ink);border-color:var(--orange)}
 .filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
@@ -100,6 +100,16 @@ legend{padding:0;margin-bottom:14px;font-size:23px;line-height:1.2;font-weight:8
 .skjerm time{font-size:27px;font-weight:800;color:#e7b45c;line-height:1.2}
 .skjerm b{font-size:18px;overflow-wrap:anywhere}.skjerm p{font-size:14px;color:#a9bdca;grid-column:2;overflow-wrap:anywhere}.skjerm .ok{color:#60e08c;font-weight:700}
 @media(min-width:820px){.skjema{grid-template-columns:minmax(0,1fr) 340px}.vis{position:sticky;top:24px;align-self:start}}
+/* Gjengen */
+#medlemmer{margin-top:26px}#medlemmer h2{margin-top:30px}
+#medlemmer li{display:grid;grid-template-columns:76px 1fr;gap:12px 18px;align-items:center;padding-block:18px;border-bottom:1px solid var(--line)}
+#medlemmer b{display:block;font-size:19px;overflow-wrap:anywhere}#medlemmer .knapper{grid-column:1/-1}@media(min-width:620px){#medlemmer li{grid-template-columns:76px 1fr auto}#medlemmer .knapper{grid-column:auto}}
+.rund{width:76px;height:76px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:28px;font-weight:800;background:light-dark(#dcefed,#17393f)}.rund img{width:100%;height:100%;object-fit:cover;display:block}
+#medlem{margin-top:44px;max-width:480px}#medlemtittel:focus{outline:0}
+.bildevalg{display:grid;grid-template-columns:76px 1fr;gap:18px;align-items:start}.bildevalg>div+div{display:grid;gap:8px}
+dialog{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:14px;padding:22px;background:var(--bg);color:var(--ink)}dialog[open]{display:grid;gap:16px}dialog::backdrop{background:#041215cc}
+#utsnitt{width:min(100%,320px);height:auto;aspect-ratio:1;justify-self:center;border-radius:10px;touch-action:none;cursor:grab;background:#10292e}
+input[type=range]{padding:0;border:0;min-height:40px;accent-color:light-dark(#0d5d63,#3fb8ae)}
 /* Hele skjermen: ingen tilgang */
 #sperre{position:fixed;inset:0;z-index:9;overflow:auto;background:#0d4a50;color:#fff;display:grid;place-items:center;padding:32px 24px}
 #sperre>div{max-width:560px;display:grid;gap:20px;justify-items:start}
@@ -124,7 +134,7 @@ code{font:inherit;font-weight:700;user-select:all;overflow-wrap:anywhere}
   </div></section>
   <section id="app" hidden>
     <div class="topp"><h1 id="tittel">Søknader</h1><p class="soft" id="hvem"></p></div>
-    <div class="faner" role="tablist" id="faner"><button type="button" role="tab" data-fane="soknader">Søknader</button><button type="button" role="tab" data-fane="turer">Turer</button><button type="button" role="tab" data-fane="tilgang" id="tilgangfane" hidden>Tilgang</button></div>
+    <div class="faner" role="tablist" id="faner"><button type="button" role="tab" data-fane="soknader">Søknader</button><button type="button" role="tab" data-fane="turer">Turer</button><button type="button" role="tab" data-fane="tilgang" id="tilgangfane" data-eier hidden>Tilgang</button><button type="button" role="tab" data-fane="gjeng" data-eier hidden>Gjengen</button></div>
     <div id="f-soknader"><div class="filter" id="filter"></div><div id="liste"></div></div>
     <div id="f-turer" hidden>
       <div id="turoversikt"><div class="boks"><p class="soft">Turene du legger ut her, kan bestilles på innsjekkingsskjermen i spillet. Hver tur går fra Oslo til Kiel og tilbake igjen.</p><button type="button" class="hoved" id="nytur">Lag ny tur</button></div><div id="turliste"></div></div>
@@ -166,10 +176,26 @@ code{font:inherit;font-weight:700;user-select:all;overflow-wrap:anywhere}
         <div><button class="hoved" type="submit">Gi tilgang</button></div>
       </form>
     </div>
+    <div id="f-gjeng" hidden>
+      <p class="soft">Disse står på <a href="./#gjengen">Vår gjeng</a>. Det du lagrer her, vises på nettsiden med en gang. Bare du kan se og endre denne lista.</p>
+      <div id="medlemmer"></div>
+      <form id="medlem" novalidate><h2 id="medlemtittel" tabindex="-1">Legg til en person</h2>
+        <div class="bildevalg"><div class="rund" id="pbilde"></div><div><div class="knapper"><button type="button" id="velgbilde">Velg bilde</button><button type="button" class="fare" id="utenbilde" hidden>Fjern bildet</button></div><small>Uten bilde vises en tegnet figur. Bruk en Roblox-figur, en tegning eller et bilde av noen som har sagt ja til det.</small></div></div>
+        <label for="pnavn">Navn<input id="pnavn" maxlength="40" autocomplete="off"></label>
+        <label for="pgruppe">Gruppe<select id="pgruppe"></select></label>
+        <label for="prolle">Rolle<input id="prolle" maxlength="60" autocomplete="off"><small>Det som står under navnet.</small></label>
+        <div class="knapper"><button class="hoved" type="submit" id="plagre">Legg til</button><button type="button" id="pavbryt" hidden>Avbryt</button></div>
+      </form>
+      <input type="file" id="fil" accept="image/*" aria-label="Velg bilde" hidden>
+    </div>
   </section>
 </main>
+<dialog id="klipp" aria-labelledby="klipptittel"><h2 id="klipptittel">Tilpass bildet</h2><p class="soft">Dra i bildet for å flytte det. Det som er i ringen, vises på nettsiden.</p>
+  <canvas id="utsnitt" width="600" height="600" tabindex="0" role="img" aria-label="Utsnittet av bildet. Flytt det med piltastene."></canvas>
+  <label for="zoom">Zoom<input type="range" id="zoom" min="0" max="100" step="any" value="0"></label>
+  <div class="knapper"><button type="button" class="hoved" id="brukbilde">Bruk bildet</button><button type="button" id="klippavbryt">Avbryt</button></div></dialog>
 <script src="bibliotek/supabase.js"></script>
-<script src="innhold.js?v=7"></script>
-<script src="moderator.js?v=7"></script>
+<script src="innhold.js?v=8"></script>
+<script src="moderator.js?v=8"></script>
 </body>
 </html>

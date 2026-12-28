@@ -325,7 +325,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 
 <footer><div class="w"><p>Project Color Lane | RBLX er et uoffisielt fanprosjekt. Det er ikke laget av eller tilknyttet Color Line eller Roblox.</p><p>Spillet er under bygging. Bildene er laget i Blender og kan bli litt annerledes i Roblox.</p><p><a href="moderator.html">For moderatorer og hostere</a></p></div></footer>
 
-<script src="innhold.js?v=7"></script>
+<script src="innhold.js?v=8"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -360,8 +360,10 @@ rekke('titt',[['bro-midtpult','Midtpulten på brua','Alle knappene og spakene sk
 rekke('rute',[['kai-oslo','Oslo','Avgang fra kaia på Hjortnes'],['dyna','Dyna fyr','Like utenfor havna'],['drobak','Drøbak','Byen der fjorden er på det smaleste'],['oscarsborg','Oscarsborg','Festningen rett over sundet'],['faerder','Færder fyr','Ytterst i Oslofjorden'],['storebelt','Storebæltsbroen','Skipet går under brua'],['laboe','Laboe','Tårnet ved innseilingen til Kiel'],['color-lane-kiel','Kiel','Ankomst til Norwegenkai']]);
 
 /* Vår gjeng */
-const person=(p,g)=>`<div class="p"><div class="bilde">${p.bilde?`<img src="bilder/${esc(p.bilde)}" alt="">`:figur(p.hatt||g.hatt)}</div><div><h3>${esc(p.navn||'Navn kommer')}</h3><p>${esc(p.rolle)}</p>${p.intro?`<p>${esc(p.intro)}</p>`:''}</div></div>`;
-$('gjeng').innerHTML=GJENG.map(g=>`<div class="gr"><div class="om"><h2>${esc(g.gruppe)}</h2><p class="soft">${esc(g.om)}</p></div>${g.folk.length?`<div class="folk${g.stor?' stor':''}">${g.folk.map(p=>person(p,g)).join('')}</div>`:`<div class="tom"><p class="soft">${esc(g.tomt)}</p><a class="btn alt" href="#soknader">${esc(g.sok)}</a></div>`}</div>`).join('');
+const person=(p,g)=>`<div class="p"><div class="bilde">${p.bilde?`<img src="${esc(gjengbilde(p.bilde))}" alt="">`:figur(g.hatt)}</div><div><h3>${esc(p.navn)}</h3><p>${esc(p.rolle)}</p></div></div>`;
+const tegnGjeng=folk=>{$('gjeng').innerHTML=GJENG.map(g=>({...g,folk:folk.filter(p=>p.gruppe===g.id)})).filter(g=>g.folk.length||g.tomt).map(g=>`<div class="gr"><div class="om"><h2>${esc(g.gruppe)}</h2><p class="soft">${esc(g.om)}</p></div>${g.folk.length?`<div class="folk${g.stor?' stor':''}">${g.folk.map(p=>person(p,g)).join('')}</div>`:`<div class="tom"><p class="soft">${esc(g.tomt)}</p><a class="btn alt" href="#soknader">${esc(g.sok)}</a></div>`}</div>`).join('')};
+const hentGjeng=igjen=>fetch(`${DATABASE.url}/rest/v1/gjeng?select=gruppe,navn,rolle,bilde&order=opprettet`,{headers:{apikey:DATABASE.nokkel},cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(tegnGjeng).catch(()=>{if(igjen)return setTimeout(hentGjeng,1500);$('gjeng').innerHTML='<p class="soft" style="padding-block:28px">Klarte ikke å hente gjengen. Last siden på nytt.</p>'});
+hentGjeng(true);
 /* Lenker */
 const discord=web(LENKER.find(l=>l.id==='discord')?.url);
 $('lenkeliste').innerHTML=LENKER.map(l=>{const u=web(l.url),i=`<b>${esc(l.navn)}</b><span>${esc(l.tekst)}</span><em>${u?'Åpne':'Kommer snart'}</em>`;return `<li>${u?`<a href="${esc(u)}">${i}</a>`:`<div class="av">${i}</div>`}</li>`}).join('');

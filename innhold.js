@@ -8,20 +8,12 @@ const LENKER = [
   { id: 'tiktok', navn: 'TikTok', tekst: 'Korte klipp fra byggingen', url: '' },
 ];
 
-/* bilde: filnavn i mappa bilder/. rolle: det som står under navnet. intro er valgfri.
-   Discord-ID-er skal ikke stå her, for alle kan lese denne fila.
-   Gruppene står i rekkefølge, med den høyeste først. */
+/* Gruppene på «Vår gjeng», med den høyeste først. Folkene og bildene legger eieren inn på moderatorsiden, under Gjengen. */
 const GJENG = [
-  { gruppe: 'Prosjektledere', om: 'Den høyeste rollen i prosjektet.', stor: true, hatt: 'kaptein', folk: [
-    { navn: 'Trond_dev', rolle: 'Prosjektleder', bilde: 'folk-trond.jpg', intro: '' },
-    { navn: 'Even (ELG)', rolle: 'Prosjektleder og utvikleransvarlig', bilde: 'folk-even.jpg', intro: '' },
-  ] },
-  { gruppe: 'Konsernsjefer', om: 'Medeiere i prosjektet.', stor: true, hatt: 'kaptein', folk: [
-    { navn: 'Lucas P. Braaten', rolle: 'Konsernsjef', bilde: '', intro: '' },
-    { navn: 'MR_ducky', rolle: 'Konsernsjef', bilde: 'folk-ducky.jpg', intro: '' },
-  ] },
-  { gruppe: 'Utviklere', om: 'Modellerer, skripter og tester.', hatt: 'hjelm', tomt: 'Utviklerne legges ut her.', sok: 'Søk som utvikler', folk: [] },
-  { gruppe: 'Staff', om: 'Hjelper spillere og holder orden på Discord og om bord.', hatt: 'headset', tomt: 'Staff legges ut her.', sok: 'Søk som staff', folk: [] },
+  { id: 'prosjektledere', gruppe: 'Prosjektledere', rolle: 'Prosjektleder', om: 'Den høyeste rollen i prosjektet.', stor: true, hatt: 'kaptein' },
+  { id: 'konsernsjefer', gruppe: 'Konsernsjefer', rolle: 'Konsernsjef', om: 'Medeiere i prosjektet.', stor: true, hatt: 'kaptein' },
+  { id: 'utviklere', gruppe: 'Utviklere', rolle: 'Utvikler', om: 'Modellerer, skripter og tester.', hatt: 'hjelm', tomt: 'Utviklerne legges ut her.', sok: 'Søk som utvikler' },
+  { id: 'staff', gruppe: 'Staff', rolle: 'Staff', om: 'Hjelper spillere og holder orden på Discord og om bord.', hatt: 'headset', tomt: 'Staff legges ut her.', sok: 'Søk som staff' },
 ];
 
 /* oppgave: spørsmålet søkeren får på tredje stopp. hatt og ting: hvordan figuren ser ut. */
@@ -50,3 +42,5 @@ const DATABASE = {
   url: 'https://rigwtkxfkhjcygrzoxpo.supabase.co',
   nokkel: 'sb_publishable_HKBWa94eOSM2SDkX9cz4QA_v96jicu7',
 };
+/* De første bildene ligger i mappa bilder/, de nye i databasen */
+const gjengbilde = b => b.startsWith('folk-') ? `bilder/${b}` : `${DATABASE.url}/storage/v1/object/public/gjeng/${b}`;

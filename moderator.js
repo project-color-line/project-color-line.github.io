@@ -55,7 +55,7 @@ const hentFolk = async () => {
 };
 
 /* Sidene. Den som ikke har rollen til en side, får bare sperra. Databasen sjekker rollen en gang til. */
-const FANER = { soknader: ['Søknader', () => !!meg.rolle, 'Søknadene er bare for moderatorer.'], turer: ['Turer', () => meg.hoster === true, 'Turer er bare for hostere.'], tilgang: ['Tilgang', () => eier, 'Denne siden er bare for eieren.'] };
+const FANER = { soknader: ['Søknader', () => !!meg.rolle, 'Søknadene er bare for moderatorer.'], turer: ['Turer', () => meg.hoster === true, 'Turer er bare for hostere.'], tilgang: ['Tilgang', () => eier, 'Denne siden er bare for eieren.'], gjeng: ['Gjengen', () => eier, 'Denne siden er bare for eieren.'] };
 const sperr = (tekst, til) => {
   $('stekst').textContent = `${tekst} Eieren av prosjektet deler ut rollene.`; $('minid').textContent = meg.discord_id || 'ukjent';
   $('tilbake').textContent = til ? `Gå til ${FANER[til][0].toLowerCase()}` : 'Prøv igjen'; $('tilbake').onclick = () => til ? apne(til) : start();
@@ -68,7 +68,7 @@ const apne = f => {
   for (const b of $('faner').children) b.setAttribute('aria-selected', b.dataset.fane === f);
   for (const x in FANER) $('f-' + x).hidden = x !== f;
   $('tittel').textContent = navn; vis('app');
-  ({ soknader: hentSoknader, turer: visTurer, tilgang: hentFolk })[f]();
+  ({ soknader: hentSoknader, turer: visTurer, tilgang: hentFolk, gjeng: hentGjeng })[f]();
 };
 
 const start = async () => {
@@ -77,7 +77,7 @@ const start = async () => {
   if (!session) return vis('inn');
   const { data, error } = await db.rpc('min_tilgang');
   if (error) { vis('inn'); return si('Klarte ikke å sjekke tilgangen din. Last siden på nytt.', true); }
-  meg = data; eier = data.rolle === 'eier'; $('tilgangfane').hidden = !eier;
+  meg = data; eier = data.rolle === 'eier'; for (const b of document.querySelectorAll('[data-eier]')) b.hidden = !eier;
   if (!data.rolle && !data.hoster) return sperr('Denne siden er bare for moderatorer og hostere.');
   $('hvem').textContent = `Logget inn som ${data.navn}`;
   const onsket = location.hash.slice(1) || sessionStorage.fane;
@@ -133,6 +133,103 @@ $('leggtil').onsubmit = async e => {
   if (svar.some(s => s.error && s.error.code !== '23505')) return si('Tilgangen ble ikke lagret. Prøv igjen.', true);
   if (svar.every(s => s.error)) return si('Denne personen har tilgang fra før.', true);
   e.target.reset(); si(`${navn} er nå ${valgt.map(t => ROLLER[t].toLowerCase()).join(' og ')} og kan logge inn.`);
+};
+
+/* Gjengen. Bildet klippes til på telefonen før det sendes, så stedet det er tatt og annet skjult i bildefila blir ikke med. */
+let gjengen = [], valgt = { bilde: null, blob: null }, endrerId = null, ferdig = null;
+const rundbilde = p => p.bilde ? `<img src="${esc(gjengbilde(p.bilde))}" alt="">` : esc(([...p.navn][0] || '?').toUpperCase());
+const hentGjeng = async () => {
+  const { data, error } = await db.from('gjeng').select('id,gruppe,navn,rolle,bilde').order('opprettet');
+  if (error) return si('Klarte ikke å hente gjengen. Last siden på nytt.', true);
+  gjengen = data;
+  $('medlemmer').innerHTML = GJENG.map(g => [g, gjengen.filter(p => p.gruppe === g.id)]).filter(([, l]) => l.length).map(([g, l]) => `<h2>${esc(g.gruppe)}</h2><ul>${l.map(p => `<li data-id="${esc(p.id)}"><div class="rund" aria-hidden="true">${rundbilde(p)}</div><div><b>${esc(p.navn)}</b><span class="soft">${esc(p.rolle)}</span></div>
+    <div class="knapper"><button type="button" data-bytt>${p.bilde ? 'Bytt bilde' : 'Legg til bilde'}</button><button type="button" data-endrep>Endre</button><button type="button" class="fare" data-fjern>Fjern</button></div></li>`).join('')}</ul>`).join('') || '<p class="soft">Ingen ligger ute ennå.</p>';
+};
+const visValgt = () => {
+  const x = $('pbilde'); x.innerHTML = '';
+  if (valgt.blob) { const i = new Image(); i.alt = ''; i.onload = () => URL.revokeObjectURL(i.src); i.src = URL.createObjectURL(valgt.blob); x.append(i); } else x.innerHTML = rundbilde({ bilde: valgt.bilde, navn: $('pnavn').value.trim() });
+  $('utenbilde').hidden = !valgt.blob && !valgt.bilde; $('velgbilde').textContent = $('utenbilde').hidden ? 'Velg bilde' : 'Bytt bilde';
+};
+const grupperolle = () => GJENG.find(g => g.id === $('pgruppe').value).rolle;
+const medlemskjema = p => {
+  endrerId = p?.id || null; valgt = { bilde: p?.bilde || null, blob: null };
+  $('pgruppe').value = p?.gruppe || 'utviklere'; $('pnavn').value = p?.navn || ''; $('prolle').value = p?.rolle || grupperolle();
+  $('medlemtittel').textContent = p ? `Endre ${p.navn}` : 'Legg til en person'; $('plagre').textContent = p ? 'Lagre' : 'Legg til'; $('pavbryt').hidden = !p; visValgt();
+};
+$('pgruppe').innerHTML = GJENG.map(g => `<option value="${g.id}">${esc(g.gruppe)}</option>`).join('');
+medlemskjema();
+$('pgruppe').onchange = () => { const na = $('prolle').value.trim(); if (!na || GJENG.some(g => g.rolle === na)) $('prolle').value = grupperolle(); };
+$('pnavn').oninput = () => { if (!valgt.blob && !valgt.bilde) visValgt(); };
+
+/* Utsnittet: ux og uy er punktet i bildet som ligger midt i ringen */
+const lerret = $('utsnitt'), penn = lerret.getContext('2d'), pekere = new Map();
+let foto = null, ux = 0, uy = 0;
+const skala = () => 600 / Math.min(foto.naturalWidth, foto.naturalHeight) * 10 ** ($('zoom').value / 100); // opp til ti ganger
+const mal = (p, st) => { const s = skala() * st / 600; p.fillStyle = '#dcefed'; p.fillRect(0, 0, st, st); p.imageSmoothingQuality = 'high'; p.drawImage(foto, st / 2 - ux * s, st / 2 - uy * s, foto.naturalWidth * s, foto.naturalHeight * s); };
+const tegnUtsnitt = () => {
+  const h = 300 / skala(); ux = Math.min(foto.naturalWidth - h, Math.max(h, ux)); uy = Math.min(foto.naturalHeight - h, Math.max(h, uy));
+  mal(penn, 600); penn.beginPath(); penn.rect(0, 0, 600, 600); penn.moveTo(598, 300); penn.arc(300, 300, 298, 0, 7); penn.fillStyle = '#041215a6'; penn.fill('evenodd');
+  penn.beginPath(); penn.arc(300, 300, 296, 0, 7); penn.lineWidth = 5; penn.strokeStyle = '#fff'; penn.stroke();
+};
+const velgBilde = gjor => { ferdig = gjor; $('fil').value = ''; $('fil').click(); };
+$('fil').onchange = () => {
+  const f = $('fil').files[0]; if (!f) return;
+  const i = new Image(), u = URL.createObjectURL(f), nei = () => { URL.revokeObjectURL(u); si('Bildet kan ikke åpnes. Prøv et annet bilde eller et skjermbilde.', true); scrollTo(0, 0); };
+  i.onload = () => { if (!i.naturalWidth) return nei(); si(''); foto = i; ux = i.naturalWidth / 2; uy = i.naturalHeight / 2; $('zoom').value = 0; $('klipp').showModal(); tegnUtsnitt(); };
+  i.onerror = nei; i.src = u;
+};
+$('zoom').oninput = tegnUtsnitt;
+lerret.onpointerdown = e => { lerret.setPointerCapture(e.pointerId); pekere.set(e.pointerId, [e.clientX, e.clientY]); };
+lerret.onpointerup = lerret.onpointercancel = e => pekere.delete(e.pointerId);
+lerret.onpointermove = e => {
+  const for_ = pekere.get(e.pointerId); if (!for_) return;
+  const s = skala() * lerret.clientWidth / 600, andre = [...pekere].find(([id]) => id !== e.pointerId)?.[1], na = [e.clientX, e.clientY], n = pekere.size;
+  ux -= (na[0] - for_[0]) / s / n; uy -= (na[1] - for_[1]) / s / n;
+  if (andre) { const l = p => Math.hypot(p[0] - andre[0], p[1] - andre[1]) || 1; $('zoom').value = +$('zoom').value + Math.log10(l(na) / l(for_)) * 100; }
+  pekere.set(e.pointerId, na); tegnUtsnitt();
+};
+lerret.onwheel = e => { e.preventDefault(); $('zoom').value = +$('zoom').value - e.deltaY / 12; tegnUtsnitt(); };
+lerret.onkeydown = e => { const [x, y] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] || []; if (x === undefined) return; e.preventDefault(); ux += x * 20 / skala(); uy += y * 20 / skala(); tegnUtsnitt(); };
+$('klippavbryt').onclick = () => $('klipp').close();
+$('klipp').onclose = () => { pekere.clear(); if (foto) URL.revokeObjectURL(foto.src); foto = null; };
+$('brukbilde').onclick = () => {
+  const c = document.createElement('canvas'); c.width = c.height = 480; mal(c.getContext('2d'), 480);
+  c.toBlob(b => { $('klipp').close(); b ? ferdig(b) : si('Bildet kunne ikke brukes. Prøv et annet.', true); }, 'image/jpeg', .88);
+};
+
+/* Lagrer bildet først og så personen. Går det siste galt, ryddes bildet bort igjen. */
+const bildelager = () => db.storage.from('gjeng'), slettBilde = b => b && !b.startsWith('folk-') && bildelager().remove([b]);
+const lagreMedlem = async (id, felt, blob, gammelt) => {
+  if (blob) { felt.bilde = crypto.randomUUID() + '.jpg'; const { error } = await bildelager().upload(felt.bilde, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) return false; }
+  const { data, error } = id ? await db.from('gjeng').update(felt).eq('id', id).select('id') : await db.from('gjeng').insert(felt).select('id');
+  if (error || !data.length) { if (blob) await slettBilde(felt.bilde); return false; }
+  if (gammelt !== felt.bilde) await slettBilde(gammelt);
+  return true;
+};
+$('velgbilde').onclick = () => velgBilde(b => { valgt.blob = b; visValgt(); $('velgbilde').focus(); });
+$('utenbilde').onclick = () => { valgt = { bilde: null, blob: null }; visValgt(); $('velgbilde').focus(); };
+$('pavbryt').onclick = () => { medlemskjema(); si(''); };
+$('medlem').onsubmit = async e => {
+  e.preventDefault(); const navn = $('pnavn').value.trim(), rolle = $('prolle').value.trim(), id = endrerId;
+  if (!navn) { si('Skriv et navn.', true); return $('pnavn').focus(); }
+  if (!rolle) { si('Skriv en rolle.', true); return $('prolle').focus(); }
+  $('plagre').disabled = true;
+  const ok = await lagreMedlem(id, { navn, rolle, gruppe: $('pgruppe').value, bilde: valgt.bilde }, valgt.blob, gjengen.find(p => p.id === id)?.bilde);
+  $('plagre').disabled = false;
+  if (!ok) { si('Det ble ikke lagret. Sjekk nettet og prøv igjen.', true); return scrollTo(0, 0); }
+  medlemskjema(); await hentGjeng(); si(id ? `${navn} er oppdatert på nettsiden.` : `${navn} ligger nå på nettsiden.`); scrollTo(0, 0);
+};
+$('medlemmer').onclick = async e => {
+  const b = e.target.closest('button'), p = b && gjengen.find(x => x.id === b.closest('li').dataset.id); if (!p) return;
+  if ('endrep' in b.dataset) { si(''); medlemskjema(p); $('medlem').scrollIntoView(); return $('medlemtittel').focus({ preventScroll: true }); }
+  if ('bytt' in b.dataset) return velgBilde(async blob => {
+    si('Lagrer bildet …'); const ok = await lagreMedlem(p.id, {}, blob, p.bilde); if (ok && endrerId === p.id) medlemskjema();
+    await hentGjeng(); si(ok ? `${p.navn} har fått nytt bilde på nettsiden.` : 'Bildet ble ikke lagret. Sjekk nettet og prøv igjen.', !ok); scrollTo(0, 0);
+  });
+  if (!sikker(b, 'Sikker? Trykk igjen')) return;
+  b.disabled = true; const { data, error } = await db.from('gjeng').delete().eq('id', p.id).select('id');
+  if (error || !data.length) { b.disabled = false; return si(`${p.navn} ble ikke fjernet. Prøv igjen.`, true); }
+  await slettBilde(p.bilde); if (endrerId === p.id) medlemskjema(); await hentGjeng(); si(`${p.navn} er fjernet fra nettsiden.`);
 };
 
 /* Turer. Reglene er de samme som i spillet: skipet trenger 60 minutter til Kiel og 50 minutter hjem igjen. */
