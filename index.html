@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://project-color-line.github.io/">
 <link rel="canonical" href="https://project-color-line.github.io/">
-<meta property="og:image" content="https://project-color-line.github.io/bilder/color-lane-fart.jpg">
+<meta property="og:image" content="https://project-color-line.github.io/bilder/nordic-star-fart.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%230d4a50'/%3E%3Cpath d='M4 21c7 7 13-7 20-5 5 1 8 4 12 3-5 5-10 3-14 2-6-1-11 8-18 0z' fill='%233fb8ae'/%3E%3Cpath d='M7 28c6 3 11-5 17-4 4 .6 7 2 10 1-4 4-8 3-12 2.600-5-.4-9 4.400-15 .4z' fill='%23ef7d3c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
@@ -214,7 +214,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 
 <main>
 <section id="side-velkommen">
-  <div class="hero"><img src="bilder/color-lane-fart.jpg" alt="MS Nordic Star i fart på åpent hav, sett forfra" fetchpriority="high">
+  <div class="hero"><img src="bilder/nordic-star-fart.jpg" alt="MS Nordic Star i fart på åpent hav, sett forfra" fetchpriority="high">
     <svg class="wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44C300 118 640 6 1000 22c190 8 320 26 440 8V120H0z" fill="#3fb8ae"/><path d="M0 72C320 132 660 34 1010 46c180 6 310 22 430 8V120H0z" fill="#ef7d3c"/><path d="M0 82C330 138 670 46 1015 56c180 6 305 20 425 8V120H0z" style="fill:var(--bg)"/></svg>
   </div>
   <div class="w intro">
@@ -242,7 +242,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 <section id="side-skipet" hidden>
   <div class="w">
     <div class="head"><h1 tabindex="-1">MS Nordic Star</h1><p class="lead">Skipet bygges rom for rom, fra maskinrommet til brua. Hjemmehavna er Oslo.</p></div>
-    <figure class="stort"><img src="bilder/color-lane-drobak.jpg" alt="MS Nordic Star på vei forbi Drøbak"></figure>
+    <figure class="stort"><img src="bilder/nordic-star-drobak.jpg" alt="MS Nordic Star på vei forbi Drøbak, sett skrått bakfra"></figure>
     <dl class="fakta"><div><dt>langt</dt><dd>224 m</dd></div><div><dt>bredt</dt><dd>35 m</dd></div><div><dt>lugarer</dt><dd>906</dd></div><div><dt>Oslo til Kiel i spillet</dt><dd>25–30 min</dd></div></dl>
   </div>
   <div class="w duo">
@@ -356,8 +356,8 @@ const rekke=(id,l)=>{const r=$(id),steg=d=>r.scrollBy({left:d*(r.firstElementChi
  r.innerHTML=l.map(([b,n,t])=>`<li><figure><img src="bilder/${b}.jpg" alt="${n} i spillet" loading="lazy"></figure><h3>${n}</h3><p>${t}</p></li>`).join('');
  document.querySelectorAll(`[aria-controls=${id}]`).forEach(k=>k.onclick=()=>steg(+k.dataset.bla));
  r.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();steg(d)}}};
-rekke('titt',[['bro-midtpult','Midtpulten på brua','Alle knappene og spakene skal kunne brukes'],['bro-vinge','Bruvingen','Herfra ser styrmannen kaia når skipet legger til'],['color-lane-akter','Skipet bakfra','På vei sørover i Oslofjorden'],['oslo-automater','Automatene i Oslo','Her sjekker du inn og får billett'],['oslo-billettkontroll','Billettkontrollen','Uten billett kommer du ikke om bord'],['oslo-kafe','Kafeen i Oslo','Et sted å vente før avgang'],['kiel-hall','Hallen i Kiel','Terminalen på Norwegenkai']]);
-rekke('rute',[['kai-oslo','Oslo','Avgang fra kaia på Hjortnes'],['dyna','Dyna fyr','Like utenfor havna'],['drobak','Drøbak','Byen der fjorden er på det smaleste'],['oscarsborg','Oscarsborg','Festningen rett over sundet'],['faerder','Færder fyr','Ytterst i Oslofjorden'],['storebelt','Storebæltsbroen','Skipet går under brua'],['laboe','Laboe','Tårnet ved innseilingen til Kiel'],['color-lane-kiel','Kiel','Ankomst til Norwegenkai']]);
+rekke('titt',[['bro-midtpult','Midtpulten på brua','Alle knappene og spakene skal kunne brukes'],['bro-vinge','Bruvingen','Herfra ser styrmannen kaia når skipet legger til'],['nordic-star-akter','Skipet bakfra','På åpent hav, på vei mot Kiel'],['oslo-automater','Automatene i Oslo','Her sjekker du inn og får billett'],['oslo-billettkontroll','Billettkontrollen','Uten billett kommer du ikke om bord'],['oslo-kafe','Kafeen i Oslo','Et sted å vente før avgang'],['kiel-hall','Hallen i Kiel','Terminalen på Norwegenkai']]);
+rekke('rute',[['kai-oslo','Oslo','Avgang fra kaia på Hjortnes'],['dyna','Dyna fyr','Like utenfor havna'],['drobak','Drøbak','Byen der fjorden er på det smaleste'],['oscarsborg','Oscarsborg','Festningen rett over sundet'],['faerder','Færder fyr','Ytterst i Oslofjorden'],['storebelt','Storebæltsbroen','Skipet går under brua'],['laboe','Laboe','Tårnet ved innseilingen til Kiel'],['nordic-star-kiel','Kiel','Ankomst til Norwegenkai']]);
 
 /* Vår gjeng */
 const person=(p,g)=>`<div class="p"><div class="bilde">${p.bilde?`<img src="${esc(gjengbilde(p.bilde))}" alt="">`:figur(g.hatt)}</div><div><h3>${esc(p.navn)}</h3><p>${esc(p.rolle)}</p></div></div>`;
@@ -370,7 +370,7 @@ $('lenkeliste').innerHTML=LENKER.map(l=>{const u=web(l.url),i=`<b>${esc(l.navn)}
 if(discord)document.querySelectorAll('[data-discord]').forEach(a=>a.href=discord);
 
 /* Søknad: ett stopp for hver del, og skipet seiler videre når du svarer */
-const STOPP=[['Oslo','kai-oslo'],['Oscarsborg','oscarsborg'],['Færder','faerder'],['Storebælt','storebelt'],['Kiel','color-lane-kiel']];
+const STOPP=[['Oslo','kai-oslo'],['Oscarsborg','oscarsborg'],['Færder','faerder'],['Storebælt','storebelt'],['Kiel','nordic-star-kiel']];
 const HUSK='soknad',deler=[...document.querySelectorAll('[data-del]')],tekstfelt=['roblox','discord','svar','hvorfor','erfaring'];
 let del=0,naadd=0,sendt=false;
 $('valg').innerHTML=STILLINGER.map(s=>`<label><input type="radio" name="stilling" id="s-${esc(s.id)}" value="${esc(s.id)}"><i>${figur(s.hatt,s.ting)}</i><div><b>${esc(s.navn)}</b><span>${esc(s.tekst)}</span></div></label>`).join('');
