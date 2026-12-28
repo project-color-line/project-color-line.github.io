@@ -138,25 +138,27 @@ $('leggtil').onsubmit = async e => {
 /* Turer. Reglene er de samme som i spillet: skipet trenger 60 minutter til Kiel og 50 minutter hjem igjen. */
 const SLAG = [['Vanlig tur', 'Passasjerer og mannskap på en helt vanlig tur'], ['Kveldstur', 'En rolig tur på kvelden'], ['Opplæring av mannskap', 'Nye styrmenn og nytt mannskap øver'], ['Arrangement om bord', 'Noe ekstra skjer på skipet']];
 const TURFEIL = { ikke_tilgang: 'Du har ikke hoster-rollen lenger.', ikke_din: 'Du kan bare endre dine egne turer.', for_tidlig: 'Turen må gå minst fem minutter fram i tid.', for_sent: 'Turen kan ikke være mer enn tre måneder fram i tid.', opptatt: 'Skipet er på en annen tur da. Velg et annet tidspunkt.', for_mange: 'Det ligger ute for mange turer. Vent til noen er ferdige.', borte: 'Turen er innstilt eller ferdig.', dratt: 'Turen har alt gått og kan ikke endres.', salg_over: 'Billettsalget ville vært over med en gang. La det stoppe nærmere avgang.', ugyldig: 'Noe i skjemaet er feil. Se over det og prøv igjen.' };
-const FELT = ['dato', 'kl', 'opphold', 'stopp', 'stoppkl', 'vert', 'forste', 'andre', 'mannskap', 'notat'];
+const FELT = ['dato', 'kl', 'varighet', 'salgstopp', 'vert', 'forste', 'andre', 'mannskap', 'notat'];
 let turer = [], endrer = null;
 const turfeil = e => TURFEIL[e.message] || 'Det virket ikke. Sjekk nettet og prøv igjen.';
 const stor = s => s[0].toUpperCase() + s.slice(1), dag = d => stor(skrevet(isodag(d), { weekday: 'long' }));
 const nestedag = (a, b) => isodag(a) === isodag(b) ? '' : ' neste dag';
 const salg = (d, m) => new Date(new Date(d) - m * 6e4);
+/* En tur er Oslo, Kiel og Oslo igjen. Basen lagrer når skipet drar fra Kiel, en halvtime før det er tilbake, og det er klart for en ny tur 20 minutter etterpå */
+const HJEM = 30, KLAR = 20, tilbake = t => salg(t.retur, -HJEM);
 const nar = (d, tur) => `${isodag(d) === isodag(tur) ? '' : dag(d).toLowerCase() + ' '}kl. ${kl(d)}`;
 const slaget = () => +(document.querySelector('[name=slag]:checked')?.value || 1);
 $('slag').innerHTML = SLAG.map(([n, t], i) => `<label><input type="radio" name="slag" value="${i + 1}"${i ? '' : ' checked'}><span>${n}<small>${t}</small></span></label>`).join('');
 
 const tegnTurer = () => {
   $('turliste').innerHTML = turer.map(t => {
-    const naa = new Date(), igang = new Date(t.naar) <= naa, slutt = salg(t.naar, t.salgstopp), slutt2 = salg(t.retur, t.salgstopp), apent = t.status === 'apen' && slutt2 > naa;
-    const status = t.status === 'innstilt' ? 'Innstilt' : !apent ? 'Billettsalget er stoppet' : slutt > naa ? 'Billettene selges' : 'Bare returen selges';
-    const felt = [['Type', SLAG[t.slag - 1][0]], ['Host', t.vert], ['Lagt ut av', t.lagt_ut_av + (t.fra_spillet ? ' (i spillet)' : '')], ['Førstestyrmann', t.forste], ['Annenstyrmann', t.andre], ['Salget stopper', `${nar(slutt, t.naar)}, returen ${nar(slutt2, t.naar)}`]];
+    const naa = new Date(), igang = new Date(t.naar) <= naa, slutt = salg(t.naar, t.salgstopp), apent = t.status === 'apen' && slutt > naa;
+    const status = t.status === 'innstilt' ? 'Innstilt' : apent ? 'Billettene selges' : 'Billettsalget er stoppet';
+    const felt = [['Type', SLAG[t.slag - 1][0]], ['Host', t.vert], ['Lagt ut av', t.lagt_ut_av + (t.fra_spillet ? ' (i spillet)' : '')], ['Førstestyrmann', t.forste], ['Annenstyrmann', t.andre], ['Salget stopper', nar(slutt, t.naar)]];
     return `<article class="s ${esc(t.status)}" data-id="${esc(t.id)}"><header><h2>${esc(dag(t.naar))}</h2><span class="st ${apent ? 'godkjent' : 'avslatt'}">${status}</span></header>
-    <div class="rutetid"><span>${kl(t.naar)}<span>Oslo til Kiel</span></span><span>${kl(t.retur)}<span>Kiel til Oslo${nestedag(t.naar, t.retur)}</span></span></div>
+    <div class="rutetid"><span>${kl(t.naar)}<span>Avgang fra Oslo</span></span><span>${kl(tilbake(t))}<span>Tilbake i Oslo (ca.)${nestedag(t.naar, tilbake(t))}</span></span></div>
     <dl>${felt.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}${t.mannskap ? `<div class="bred"><dt>Resten av mannskapet</dt><dd>${esc(t.mannskap)}</dd></div>` : ''}${t.notat ? `<div class="bred"><dt>Notat</dt><dd>${esc(t.notat)}</dd></div>` : ''}</dl>
-    ${t.min && t.status !== 'innstilt' ? `<div class="knapper">${igang ? '' : '<button type="button" data-endre>Endre</button>'}${slutt2 > naa ? `<button type="button" data-tur="${t.status === 'stengt' ? 'apen' : 'stengt'}">${t.status === 'stengt' ? 'Start billettsalget igjen' : 'Stopp billettsalget nå'}</button>` : ''}<button type="button" class="fare" data-tur="innstilt">Innstill turen</button></div>` : ''}</article>`;
+    ${t.min && t.status !== 'innstilt' ? `<div class="knapper">${igang ? '' : '<button type="button" data-endre>Endre</button>'}${slutt > naa ? `<button type="button" data-tur="${t.status === 'stengt' ? 'apen' : 'stengt'}">${t.status === 'stengt' ? 'Start billettsalget igjen' : 'Stopp billettsalget nå'}</button>` : ''}<button type="button" class="fare" data-tur="innstilt">Innstill turen</button></div>` : ''}</article>`;
   }).join('') || '<p class="soft" style="padding-block:28px">Det ligger ikke ute noen turer nå. Trykk «Lag ny tur» for å legge ut den første.</p>';
 };
 const hentTurer = async () => {
@@ -176,19 +178,18 @@ const pluss = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().sl
 const mandag = iso => pluss(iso, -((new Date(iso).getUTCDay() + 6) % 7));
 const uker = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 6048e5);
 const ukenr = iso => 1 + uker(mandag(pluss(mandag(iso), 3).slice(0, 4) + '-01-04'), mandag(iso));
-const lengde = () => ($('opphold').value * 1 + 50) * MIN;
+const LENGST = 360, KORTEST = 90; // minutter fra avgang til skipet er tilbake
+const varighet = () => +$('varighet').value, lengde = () => (Math.min(LENGST, Math.max(KORTEST, varighet())) + KLAR) * MIN;
 const krasj = (a, l) => turer.find(t => t.id !== endrer && t.status !== 'innstilt' && +new Date(t.naar) < +a + l && +new Date(t.ferdig) > +a);
 const settTid = d => { $('dato').value = isodag(d); $('kl').value = kl(d); };
-/* Minutter før avgang salget stopper. Et eget klokkeslett er alltid det siste før avgang, så 23:00 for en tur kl. 01:00 er kvelden før */
-const stopp = a => {
-  if ($('stopp').value !== 'eget') return +$('stopp').value;
-  const [t, m] = $('stoppkl').value.split(':').map(Number); if (!a || m === undefined) return null;
-  const [x, y] = kl(a).split(':').map(Number); return (x * 60 + y - t * 60 - m + 1440) % 1440;
-};
-/* Klokkevelgeren: to lister, time og minutt. Verdien ligger i et skjult felt som 18:30 */
+/* Hosten velger klokkeslett for når skipet er tilbake og når salget stopper. De lagres som minutter fra avgangen, så de følger med når avgangen flyttes */
+const minutter = (fra, til) => { const [a, b, c, d] = `${fra}:${til}`.split(':').map(Number); return (c * 60 + d - a * 60 - b + 1440) % 1440; };
+const settKlokke = id => { const x = `${$(id + '-t').value}:${$(id + '-m').value}`;
+  if (id === 'kl') $('kl').value = x; else if (id === 'tilbake') $('varighet').value = minutter($('kl').value, x); else $('salgstopp').value = minutter(x, $('kl').value); };
+/* Klokkevelgeren: to lister, time og minutt. Avgangen ligger i et skjult felt som 18:30 */
 for (const v of document.querySelectorAll('[data-klokke]')) v.innerHTML = [['t', 24, 1, 'time'], ['m', 60, 5, 'minutt']].map(([d, n, steg, navn]) => `<select id="${v.dataset.klokke}-${d}" data-tid="${v.dataset.klokke}" aria-label="${v.dataset.navn}, ${navn}">${Array.from({ length: n / steg }, (_, i) => `<option>${String(i * steg).padStart(2, '0')}</option>`).join('')}</select>`).join('<b aria-hidden="true">:</b>');
-const visKlokker = () => { for (const id of ['kl', 'stoppkl']) $(id).value.split(':').forEach((x, i) => {
-  const s = $(`${id}-${'tm'[i]}`); if (!s || !x) return; if (![...s.options].some(o => o.value === x)) s.add(new Option(x)); s.value = x; }); };
+const visKlokker = a => { for (const [id, d] of [['kl', a], ['tilbake', salg(a, -varighet())], ['stoppkl', salg(a, $('salgstopp').value)]]) kl(d).split(':').forEach((x, i) => {
+  const s = $(`${id}-${'tm'[i]}`); if (![...s.options].some(o => o.value === x)) s.add(new Option(x)); s.value = x; }); };
 const rund = d => new Date(Math.ceil(d / (5 * MIN)) * 5 * MIN); // opp til hele fem minutter
 /* Uka og dagene. Dager som er over, kan ikke velges, og en prikk viser at det alt går en tur den dagen */
 const tegnUke = () => {
@@ -205,29 +206,30 @@ $('ukeminus').onclick = () => byttUke(-1); $('ukepluss').onclick = () => byttUke
 $('dager').onclick = e => { const b = e.target.closest('[data-dag]'); if (!b) return; $('dato').value = b.dataset.dag; lagre(); regn(); $('dager').querySelector('[aria-pressed=true]').focus(); };
 $('hurtig').onclick = e => { const m = e.target.dataset.om; if (m) { settTid(rund(new Date(Date.now() + m * MIN))); lagre(); regn(); } };
 $('ledig').onclick = () => { settTid(new Date(+$('ledig').dataset.tid)); lagre(); regn(); $('kl-t').focus(); };
+const ferr = (id, tekst) => { $('e-' + id).textContent = tekst; for (const x of [id + '-t', id + '-m']) tekst ? $(x).setAttribute('aria-invalid', true) : $(x).removeAttribute('aria-invalid'); };
 const regn = () => {
-  if (!$('dato').value) return;
-  const a = avgang(), r = $('regnet'), hjem = a && new Date(+a + $('opphold').value * MIN), klar = a && new Date(+a + lengde()), opptatt = a && krasj(a, lengde()), forbi = a && a < Date.now() + 5 * MIN;
-  tegnUke(); visKlokker(); $('e-kl').textContent = ''; for (const x of ['kl-t', 'kl-m']) $(x).removeAttribute('aria-invalid');
-  r.className = opptatt || forbi ? 'feil' : ''; r.hidden = !a; $('ledig').hidden = !(opptatt || forbi);
-  if (a) $('regntekst').textContent = forbi ? 'Klokka er passert det tidspunktet.' : opptatt ? `Skipet er opptatt da. Turen kl. ${kl(opptatt.naar)} er ferdig kl. ${kl(opptatt.ferdig)}.` : `Returen fra Kiel går kl. ${kl(hjem)}${nestedag(a, hjem)}. Skipet er klart i Oslo igjen kl. ${kl(klar)}.`;
+  const a = avgang(); if (!a) return;
+  const r = $('regnet'), hjem = salg(a, -varighet()), klar = new Date(+a + lengde()), opptatt = krasj(a, lengde()), forbi = a < Date.now() + 5 * MIN;
+  const kort = varighet() < KORTEST || varighet() > 1080, lang = !kort && varighet() > LENGST, st = +$('salgstopp').value, sent = st > 720, over = !sent && !forbi && !endrer && salg(a, st) <= Date.now() + MIN;
+  tegnUke(); visKlokker(a); ferr('kl', '');
+  ferr('tilbake', kort ? `Skipet rekker ikke tilbake før kl. ${kl(salg(a, -KORTEST))}.` : lang ? `En tur kan vare i seks timer, til kl. ${kl(salg(a, -LENGST))}.` : '');
+  ferr('stoppkl', sent ? 'Velg et klokkeslett før turen går, høyst 12 timer før.' : over ? TURFEIL.salg_over : '');
+  $('salget').textContent = sent || over ? '' : st ? `Ingen kan bestille etter ${nar(salg(a, st), a)}.` : 'Billettene selges helt til turen går.';
+  r.className = opptatt || forbi ? 'feil' : ''; $('ledig').hidden = !(opptatt || forbi); r.hidden = (kort || lang) && !opptatt && !forbi;
+  $('regntekst').textContent = forbi ? 'Klokka er passert det tidspunktet.' : opptatt ? `Skipet er opptatt da. Turen kl. ${kl(opptatt.naar)} er ferdig kl. ${kl(opptatt.ferdig)}.` : `Skipet er klart for en ny tur kl. ${kl(klar)}${nestedag(a, klar)}.`;
   if (opptatt || forbi) { // første tidspunkt etter det valgte der skipet er ledig lenge nok
     let f = rund(new Date(Math.max(a, Date.now() + 10 * MIN))), x; while ((x = krasj(f, lengde()))) f = rund(new Date(x.ferdig));
     $('ledig').dataset.tid = +f; $('ledig').textContent = `Bruk første ledige tid: ${isodag(f) === isodag(a) ? '' : dag(f).toLowerCase() + ' '}kl. ${kl(f)}`;
   }
-  const st = stopp(a), over = a && st !== null && !forbi && !endrer && salg(a, st) <= Date.now() + MIN;
-  $('egetstopp').hidden = $('stopp').value !== 'eget'; $('salget').hidden = !a || st === null; $('salget').className = over ? 'ferr' : 'soft';
-  if (a && st !== null) $('salget').textContent = over ? TURFEIL.salg_over : `Ingen kan bestille fra Oslo etter ${nar(salg(a, st), a)}, eller returen etter ${nar(salg(hjem, st), a)}.`;
   const samme = turer.filter(t => t.id !== endrer && t.status !== 'innstilt' && [t.naar, t.ferdig].some(x => isodag(x) === $('dato').value));
   $('opptatte').textContent = samme.length ? `Skipet er opptatt denne dagen kl. ${samme.map(t => `${kl(t.naar)} til ${kl(t.ferdig)}`).join(', ')}.` : 'Skipet er ledig hele denne dagen.';
-  $('skjerm').innerHTML = `<header>M/S COLOR LANE</header><div><h3>Velg avgang</h3><article><time>${a ? kl(a) : '--:--'}</time><b>Oslo – Kiel</b><p>${esc(SLAG[slaget() - 1][0])}</p><p>Vert: ${esc($('vert').value.trim() || 'Roblox-navn')}</p>${a && st !== null ? `<p>Billetter selges til ${esc(nar(salg(a, st), a))}</p>` : ''}<p class="ok">INNSJEKKING ÅPEN</p></article></div>`;
-  return opptatt || forbi ? 'tid' : over ? 'salg' : '';
+  $('skjerm').innerHTML = `<header>M/S COLOR LANE</header><div><h3>Velg avgang</h3><article><time>${kl(a)}</time><b>Oslo – Kiel</b><p>Tilbake i Oslo ca. ${kl(hjem)}</p><p>${esc(SLAG[slaget() - 1][0])}</p><p>Vert: ${esc($('vert').value.trim() || 'Roblox-navn')}</p><p>Billettsalg til ${esc(nar(salg(a, st), a))}</p><p class="ok">INNSJEKKING ÅPEN</p></article></div>`;
+  return opptatt || forbi ? 'kl' : kort || lang ? 'tilbake' : sent || over ? 'stoppkl' : '';
 };
-const stoppfelt = t => [...$('stopp').options].some(o => o.value === String(t.salgstopp)) ? { stopp: t.salgstopp } : { stopp: 'eget', stoppkl: kl(salg(t.naar, t.salgstopp)) };
 const lukkSkjema = () => { endrer = null; delete sessionStorage.tur; $('turskjema').hidden = true; $('turoversikt').hidden = false; $('tittel').textContent = 'Turer'; };
 const skjema = (t, v) => {
   endrer = t?.id || null; $('turform').reset();
-  for (const f of FELT) if (v[f] !== undefined) $(f).value = v[f];
+  for (const f of FELT) $(f).value = v[f] ?? { varighet: KORTEST, salgstopp: 10 }[f] ?? '';
   if (!($('dato').value >= isodag(new Date()))) $('dato').value = isodag(new Date());
   document.querySelector(`[name=slag][value="${v.slag || 1}"]`).checked = true;
   (v.k || []).forEach((x, i) => { $('k' + (i + 1)).checked = x; });
@@ -237,13 +239,12 @@ const skjema = (t, v) => {
 };
 $('nytur').onclick = () => { si(''); const d = rund(new Date(Date.now() + 30 * MIN)); skjema(null, { dato: isodag(d), kl: kl(d), vert: localStorage.vert || '' }); scrollTo(0, 0); };
 $('avbryt').onclick = () => { lukkSkjema(); scrollTo(0, 0); };
-$('stopp').onchange = () => { const d = avgang(); if ($('stopp').value === 'eget' && d && !$('stoppkl').value) { $('stoppkl').value = kl(salg(d, 10)); lagre(); regn(); } };
-$('turform').oninput = e => { const f = e.target, t = f.dataset.tid; if (t) $(t).value = `${$(t + '-t').value}:${$(t + '-m').value}`; const x = $('e-' + f.id); if (x) { x.textContent = ''; f.removeAttribute('aria-invalid'); } if (f.type === 'checkbox') $('e-kryss').textContent = ''; lagre(); regn(); };
+$('turform').oninput = e => { const f = e.target, t = f.dataset.tid; if (t) settKlokke(t); const x = $('e-' + f.id); if (x) { x.textContent = ''; f.removeAttribute('aria-invalid'); } if (f.type === 'checkbox') $('e-kryss').textContent = ''; lagre(); regn(); };
 
 const NAVN = /^[A-Za-z0-9_]{3,20}$/;
 const sjekkTur = () => {
-  const feil = [], f = (id, tekst) => { feil.push(id); $('e-' + id).textContent = tekst; for (const x of $(id + '-t') ? [id + '-t', id + '-m'] : [id]) $(x).setAttribute('aria-invalid', true); }, a = avgang();
-  if (!a) f('kl', 'Velg et klokkeslett.'); else { const r = regn(); if (r === 'tid') f('kl', 'Velg et ledig tidspunkt.'); if (r === 'salg') feil.push('stopp'); }
+  const feil = [], f = (id, tekst) => { feil.push(id); $('e-' + id).textContent = tekst; for (const x of $(id + '-t') ? [id + '-t', id + '-m'] : [id]) $(x).setAttribute('aria-invalid', true); };
+  const r = regn(); if (r === 'kl') f('kl', 'Velg et ledig tidspunkt.'); else if (r) feil.push(r);
   for (const id of ['vert', 'forste', 'andre']) if (!NAVN.test($(id).value.trim())) f(id, $(id).value.trim() ? 'Roblox-navn har 3 til 20 bokstaver, tall eller _.' : 'Skriv Roblox-navnet.');
   if (!feil.includes('andre') && $('forste').value.trim().toLowerCase() === $('andre').value.trim().toLowerCase()) f('andre', 'Det må være to forskjellige styrmenn.');
   if (![1, 2, 3].every(i => $('k' + i).checked)) { feil.push('k' + [1, 2, 3].find(i => !$('k' + i).checked)); $('e-kryss').textContent = 'Kryss av på alle tre før du legger ut turen.'; }
@@ -255,7 +256,7 @@ $('turform').onsubmit = async e => {
   if (!sjekkTur()) return;
   const b = $('leggut'), v = id => $(id).value.trim(), ny = !endrer, a = avgang();
   b.disabled = true;
-  const { error } = await db.rpc('lagre_tur', { p_id: endrer, p_naar: a.toISOString(), p_opphold: +v('opphold'), p_slag: slaget(), p_vert: v('vert'), p_forste: v('forste'), p_andre: v('andre'), p_mannskap: v('mannskap'), p_notat: v('notat'), p_salgstopp: stopp(a) });
+  const { error } = await db.rpc('lagre_tur', { p_id: endrer, p_naar: a.toISOString(), p_opphold: varighet() - HJEM, p_slag: slaget(), p_vert: v('vert'), p_forste: v('forste'), p_andre: v('andre'), p_mannskap: v('mannskap'), p_notat: v('notat'), p_salgstopp: +v('salgstopp') });
   b.disabled = false;
   if (error) { $('e-send').textContent = turfeil(error); return hentTurer().then(regn); }
   localStorage.vert = v('vert'); lukkSkjema(); await hentTurer(); scrollTo(0, 0);
@@ -264,7 +265,7 @@ $('turform').onsubmit = async e => {
 $('turliste').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const t = turer.find(x => x.id === b.closest('article').dataset.id);
-  if ('endre' in b.dataset) { si(''); const d = new Date(t.naar); skjema(t, { ...t, dato: isodag(d), kl: kl(d), opphold: (new Date(t.retur) - d) / MIN, ...stoppfelt(t), k: [true, true, true] }); return scrollTo(0, 0); }
+  if ('endre' in b.dataset) { si(''); const d = new Date(t.naar); skjema(t, { ...t, dato: isodag(d), kl: kl(d), varighet: (tilbake(t) - d) / MIN, k: [true, true, true] }); return scrollTo(0, 0); }
   const status = b.dataset.tur;
   if (status === 'innstilt' && !sikker(b, 'Sikker? Trykk igjen')) return;
   b.disabled = true;
