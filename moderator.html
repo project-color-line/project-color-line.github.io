@@ -34,6 +34,7 @@ button:hover{border-color:var(--turk)}
 button:disabled{opacity:.55;cursor:default}
 .hoved{background:var(--hull);border-color:var(--hull);color:#fff}
 .fare{color:var(--err)}
+.slett{background:#b3261e;border-color:#b3261e;color:#fff}.slett:hover{border-color:#7d1610}
 .topp{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;margin-bottom:26px}
 .faner{display:flex;gap:clamp(10px,4.5vw,24px);font-size:clamp(15px,4.3vw,17px);border-bottom:1px solid var(--line);margin-bottom:26px}
 .faner button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 0;color:var(--soft)}
@@ -64,7 +65,8 @@ small{font-weight:400;color:var(--soft);font-size:15px}
 .ferr{color:var(--err);font-weight:700;font-size:15px}.ferr:empty{display:none}
 .kryss{display:flex;gap:12px;align-items:center;font-weight:500;min-height:44px;cursor:pointer}
 input[type=checkbox],input[type=radio]{width:24px;height:24px;min-height:0;flex:none;margin:0;padding:0;accent-color:light-dark(#0d5d63,#3fb8ae)}
-.roller{display:flex;flex-wrap:wrap;gap:4px 24px}
+.roller{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center}
+#fjernvalg{display:grid;gap:6px}#fjernvalg .kryss{font-weight:700;min-height:54px}#fjernvalg small{display:block}
 /* Turene */
 .rutetid{display:grid;gap:4px;font-size:21px;font-weight:700}
 .rutetid>span{display:grid;grid-template-columns:3em 1fr;gap:10px}
@@ -167,7 +169,7 @@ code{font:inherit;font-weight:700;user-select:all;overflow-wrap:anywhere}
       </div>
     </div>
     <div id="f-tilgang" hidden>
-      <p class="soft">Moderatorer kan lese søknader og sette dem til godkjent eller avslått. Hostere kan legge ut turer. Bare du kan se og endre denne lista.</p>
+      <p class="soft">Moderatorer kan lese søknader og sette dem til godkjent eller avslått. Hostere kan legge ut turer. Trykk «Fjern» for å ta bort en person helt. Bare du kan se og endre denne lista.</p>
       <ul class="folk" id="folk"></ul>
       <form id="leggtil" novalidate><h2>Legg til en person</h2>
         <label for="mnavn">Navn<input id="mnavn" maxlength="40" autocomplete="off"></label>
@@ -190,12 +192,15 @@ code{font:inherit;font-weight:700;user-select:all;overflow-wrap:anywhere}
     </div>
   </section>
 </main>
+<dialog id="fjernboks" aria-labelledby="fjerntittel"><h2 id="fjerntittel">Fjerne?</h2><p class="soft">Det som er krysset av, blir borte for alltid. Skal personen tilbake, må du legge inn alt på nytt.</p>
+  <div id="fjernvalg"></div>
+  <div class="knapper"><button type="button" class="slett" id="fjernja">Fjern for alltid</button><button type="button" id="fjernnei">Avbryt</button></div></dialog>
 <dialog id="klipp" aria-labelledby="klipptittel"><h2 id="klipptittel">Tilpass bildet</h2><p class="soft">Dra i bildet for å flytte det. Det som er i ringen, vises på nettsiden.</p>
   <canvas id="utsnitt" width="600" height="600" tabindex="0" role="img" aria-label="Utsnittet av bildet. Flytt det med piltastene."></canvas>
   <label for="zoom">Zoom<input type="range" id="zoom" min="0" max="100" step="any" value="0"></label>
   <div class="knapper"><button type="button" class="hoved" id="brukbilde">Bruk bildet</button><button type="button" id="klippavbryt">Avbryt</button></div></dialog>
 <script src="bibliotek/supabase.js"></script>
 <script src="innhold.js?v=9"></script>
-<script src="moderator.js?v=8"></script>
+<script src="moderator.js?v=9"></script>
 </body>
 </html>

@@ -51,7 +51,7 @@ const hentFolk = async () => {
   for (const p of m.data) folk.set(p.discord_id, { ...p, tilgang: true });
   for (const p of h.data) folk.set(p.discord_id, { ...p, ...folk.get(p.discord_id), hostere: true });
   $('folk').innerHTML = [...folk.values()].map(p => `<li data-id="${esc(p.discord_id)}" data-navn="${esc(p.navn)}"><div><b>${esc(p.navn)}</b><span class="soft">ID ${esc(p.discord_id)}</span></div>${p.rolle === 'eier' ? '<span class="soft">Eier, har alle roller</span>'
-    : `<div class="roller">${Object.entries(ROLLER).map(([t, n]) => `<label class="kryss"><input type="checkbox" data-rolle="${t}"${p[t] ? ' checked' : ''}>${n}</label>`).join('')}</div>`}</li>`).join('');
+    : `<div class="roller">${Object.entries(ROLLER).map(([t, n]) => `<label class="kryss"><input type="checkbox" data-rolle="${t}"${p[t] ? ' checked' : ''}>${n}</label>`).join('')}<button type="button" class="fare" data-fjern>Fjern</button></div>`}</li>`).join('');
 };
 
 /* Sidene. Den som ikke har rollen til en side, får bare sperra. Databasen sjekker rollen en gang til. */
@@ -120,6 +120,8 @@ $('folk').onchange = async e => {
   const { data, error } = k.checked ? await db.from(tabell).insert({ discord_id: id, navn }) : await db.from(tabell).delete().eq('discord_id', id).select('discord_id');
   k.disabled = false;
   if (error || (!k.checked && !data.length)) { k.checked = !k.checked; return si(`Rollen til ${navn} ble ikke endret. Prøv igjen.`, true); }
+  const rad = k.closest('li');
+  if (!rad.querySelector(':checked')) { rad.remove(); return si(`${navn} har ikke tilgang lenger og er borte fra lista.`); }
   si(k.checked ? `${navn} er nå ${rolle}.` : `${navn} er ikke lenger ${rolle}.`);
 };
 $('leggtil').onsubmit = async e => {
@@ -226,11 +228,42 @@ $('medlemmer').onclick = async e => {
     si('Lagrer bildet …'); const ok = await lagreMedlem(p.id, {}, blob, p.bilde); if (ok && endrerId === p.id) medlemskjema();
     await hentGjeng(); si(ok ? `${p.navn} har fått nytt bilde på nettsiden.` : 'Bildet ble ikke lagret. Sjekk nettet og prøv igjen.', !ok); scrollTo(0, 0);
   });
-  if (!sikker(b, 'Sikker? Trykk igjen')) return;
-  b.disabled = true; const { data, error } = await db.from('gjeng').delete().eq('id', p.id).select('id');
-  if (error || !data.length) { b.disabled = false; return si(`${p.navn} ble ikke fjernet. Prøv igjen.`, true); }
-  await slettBilde(p.bilde); if (endrerId === p.id) medlemskjema(); await hentGjeng(); si(`${p.navn} er fjernet fra nettsiden.`);
+  apneFjern(p.navn, 'gjeng', p.id);
 };
+
+/* Fjerner noen helt. Lista over tilgang og «Vår gjeng» henger ikke sammen, så navnene sammenlignes, og eieren ser hva som blir borte før det skjer. */
+let fjernes = [], fjernnavn = '';
+const ord = s => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const samme = (a, b) => { const [x, y] = [ord(a), ord(b)].sort((p, q) => p.length - q.length); return x.length > 0 && x.every((o, i) => o === y[i]); };
+const apneFjern = async (navn, fra, id) => {
+  si('');
+  const [m, h, g] = await Promise.all([db.from('tilgang').select('discord_id,navn,rolle'), db.from('hostere').select('discord_id,navn'), db.from('gjeng').select('id,navn,bilde')]);
+  if (m.error || h.error || g.error) { si('Klarte ikke å hente listene. Prøv igjen.', true); return scrollTo(0, 0); }
+  const har = p => fra === 'tilgang' ? p.discord_id === id : samme(p.navn, navn), sted = g.data.filter(p => fra === 'gjeng' ? p.id === id : samme(p.navn, navn));
+  const roller = [...m.data.filter(p => p.rolle !== 'eier' && har(p)).map(p => ({ ...p, tabell: 'tilgang' })), ...h.data.filter(har).map(p => ({ ...p, tabell: 'hostere' }))];
+  const enRolle = fra === 'tilgang' || new Set(roller.map(p => p.discord_id)).size === 1, ettSted = fra === 'gjeng' || sted.length === 1;
+  fjernes = [...roller.map(p => ({ tabell: p.tabell, felt: 'discord_id', id: p.discord_id, pa: enRolle, tekst: `Tilgang som ${ROLLER[p.tabell].toLowerCase()}`, navn: p.navn })),
+    ...sted.map(p => ({ tabell: 'gjeng', felt: 'id', id: p.id, bilde: p.bilde, pa: ettSted, tekst: 'Plassen på Vår gjeng', navn: p.navn }))];
+  if (!fjernes.length) { await (fra === 'gjeng' ? hentGjeng : hentFolk)(); return si(`${navn} er allerede fjernet.`); }
+  fjernnavn = navn; $('fjerntittel').textContent = `Fjerne ${navn}?`;
+  $('fjernvalg').innerHTML = fjernes.map((f, i) => `<label class="kryss"><input type="checkbox" value="${i}"${f.pa ? ' checked' : ''}><span>${esc(f.tekst)}<small>${esc(f.navn)}</small></span></label>`).join('');
+  $('fjernvalg').onchange(); $('fjernboks').showModal();
+};
+$('fjernvalg').onchange = () => { $('fjernja').disabled = !$('fjernvalg').querySelector(':checked'); };
+$('fjernnei').onclick = () => $('fjernboks').close();
+$('fjernja').onclick = async () => {
+  const valgte = [...$('fjernvalg').querySelectorAll(':checked')].map(k => fjernes[k.value]), igjen = [];
+  $('fjernja').disabled = true;
+  for (const f of valgte) {
+    const { data, error } = await db.from(f.tabell).delete().eq(f.felt, f.id).select(f.felt);
+    if (error || !data.length) igjen.push(f.tekst.toLowerCase());
+    else if (f.tabell === 'gjeng') { await slettBilde(f.bilde); if (endrerId === f.id) medlemskjema(); }
+  }
+  $('fjernboks').close(); await ($('f-gjeng').hidden ? hentFolk : hentGjeng)(); scrollTo(0, 0);
+  if (igjen.length) return si(`Dette ble ikke fjernet for ${fjernnavn}: ${igjen.join(', ')}. Prøv igjen.`, true);
+  si(valgte.length === fjernes.length ? `${fjernnavn} er fjernet for alltid.` : `Fjernet for ${fjernnavn}: ${valgte.map(f => f.tekst.toLowerCase()).join(', ')}.`);
+};
+$('folk').onclick = e => { const b = e.target.closest('[data-fjern]'); if (b) { const { id, navn } = b.closest('li').dataset; apneFjern(navn, 'tilgang', id); } };
 
 /* Turer. Reglene er de samme som i spillet: skipet trenger 60 minutter til Kiel og 50 minutter hjem igjen. */
 const SLAG = [['Vanlig tur', 'Passasjerer og mannskap på en helt vanlig tur'], ['Kveldstur', 'En rolig tur på kvelden'], ['Opplæring av mannskap', 'Nye styrmenn og nytt mannskap øver'], ['Arrangement om bord', 'Noe ekstra skjer på skipet']];
