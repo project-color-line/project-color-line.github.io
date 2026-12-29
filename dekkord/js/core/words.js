@@ -77,7 +77,10 @@ export function drawEach(catalog, packs, n, rng) {
 export function drawWord(items, used, rng, needPair = true) {
   const free = items.filter(i => !used.includes(i.id));
   if (!free.length) return null;
-  const cat = pick([...new Set(free.map(i => i.packId))], rng);
+  // Kategoriene fra de siste partiene hviler litt, så lenge det er andre å ta av.
+  const from = new Map(items.map(i => [i.id, i.packId])), cats = [...new Set(free.map(i => i.packId))], rest = Math.min(8, Math.floor(new Set(from.values()).size / 2));
+  const tired = rest ? used.filter(id => from.has(id)).slice(-rest).map(id => from.get(id)) : [], fresh = cats.filter(c => !tired.includes(c));
+  const cat = pick(fresh.length ? fresh : cats.filter(c => c !== tired.at(-1)).length ? cats.filter(c => c !== tired.at(-1)) : cats, rng);
   const inCat = free.filter(i => i.packId === cat);
   const level = pick([...new Set(inCat.map(i => i.level))], rng);
   const item = pick(inCat.filter(i => i.level === level), rng);

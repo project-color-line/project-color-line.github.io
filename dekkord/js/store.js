@@ -13,12 +13,14 @@ export const STARTER_SETS = [
 const fresh = () => ({
   settings: { ...DEFAULT_SETTINGS }, seenHow: false,
   groups: [], sets: STARTER_SETS, draft: { groupId: null, name: 'Gjengen', players: [], rules: { ...DEFAULT_RULES } },
-  custom: [], edits: {}, used: {}, history: [], series: null, live: null, last: {}, net: null, myName: '',
+  custom: [], edits: {}, used: {}, history: [], series: null, live: null, past: {}, net: null, myName: '',
 });
 
 export let persistent = true;
 let storage = null;
 try { storage = globalThis.localStorage; storage.setItem(PREFIX + 'test', '1'); storage.removeItem(PREFIX + 'test'); } catch { storage = null; persistent = false; }
+
+try { storage?.removeItem(PREFIX + 'last'); } catch { /* Ble brukt før «past». */ }
 
 export const db = fresh();
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);

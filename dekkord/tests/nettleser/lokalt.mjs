@@ -24,7 +24,7 @@ const layout = async (p, where) => { await p.waitForTimeout(280); assert.deepEqu
 export const lokalt = {
   '01 tre spillere': async ({ browser, url }) => {
     const p = await open(browser, url, { names: NAMES.slice(0, 3), fix: { roles: { Even: 'mrwhite' }, word: W('Kaffe', 'Te'), start: 'Olav' } });
-    await p.tap('Spill på én mobil'); await has(p, '2 sivile · 1 Mr. White'); await p.tap('Del ut kort'); await p.deal(3); await p.hints(3);
+    await p.tap('Spill på én mobil'); await has(p, '2 sivile · 1 Imposter eller Mr. White'); await p.btn(/^Modus/).first().click(); await has(p, 'Spillet trekker om det blir Imposter eller Mr. White.'); await p.tap('Bruk Blandet'); await p.tap('Del ut kort'); await p.deal(3); await p.hints(3);
     await p.votes([['Olav', 'Henrik'], ['Henrik', 'Olav'], ['Even', 'Henrik']]); await p.tap('Vis resultatet'); await has(p, 'Flest stemmer'); await p.tap('Fortsett'); await has(p, 'Henrik er ute'); await p.tap('Fortsett');
     await has(p, 'Even slapp unna'); await p.tap('Spill igjen'); await p.btn('Hold for å se').waitFor(); clean(p); return p;
   },
@@ -114,6 +114,19 @@ export const lokalt = {
       if (i === 1) { const a = await score(); await p.reload(); await p.tap('Historikk'); await p.locator('.pick').first().click(); await has(p, 'De sivile vant'); assert.deepEqual(await score(), a); await p.tap('Til forsiden'); await p.tap('Spill på én mobil'); await has(p, 'Parti 3 av 3'); await p.tap('Del ut kort'); await p.deal(3); await p.hints(3); await p.allVote('Even', three, 'Olav'); await p.tap('Vis resultatet'); await p.tap('Fortsett'); await p.tap('Jeg er Even'); await p.locator('#gjett').fill('x'); await p.tap('Se over svaret'); await p.tap('Lås svaret'); await p.tap('Fortsett'); break; } }
     const s = await score(); assert.equal(s.games.length, 3); assert.deepEqual(s.scores, { molav: 3, mhenrik: 3 }); await p.waitForTimeout(900); await snap?.(p, 'serie'); await p.tap('Se hvem som vant serien'); await has(p, 'Delt seier'); await snap?.(p, 'delt'); await p.tap('Spill en ny serie'); await p.btn('Hold for å se').waitFor(); assert.equal((await score()).games.length, 0); clean(p); return p;
   },
+  // Uten fast oppsett: Kortene på skjermen skal være de som ble trukket, og ingen skal bli sittende med samme rolle.
+  ...Object.fromEntries([[3, 'blandet', 8], [5, 'klassisk', 7]].map(([n, mode, games]) => [`21 nye roller hver gang, ${n} spillere`, async ({ browser, url, snap }) => {
+    const names = NAMES.slice(0, n), p = await open(browser, url, { fix: null, names, rules: { mode, simple: true }, settings: { calm: true } }), seq = [], starts = [], cats = [];
+    await p.tap('Spill på én mobil'); if (n === 3) { await has(p, '2 sivile · 1 Imposter eller Mr. White'); await snap?.(p, 'enten-eller'); } await p.tap('Del ut kort');
+    for (let g = 0; g < games; g++) {
+      if (g) { if (g === 4) { await p.reload(); await p.tap(/^Fortsett/); await p.tap(/^Fortsett/).catch(() => {}); } await p.btn('Meny').click(); await p.tap('Del ut på nytt'); await p.tap('Del ut nye kort'); }
+      const game = await p.evaluate(() => JSON.parse(localStorage['dekkord:1:live']).game), roles = game.players.map(x => game.roles[x.id]);
+      await p.deal(n, async i => assert.ok((await p.locator('.face-up').innerText()).includes({ sivil: 'Sivil', imposter: 'Imposter', mrwhite: 'Mr. White' }[roles[i]]), `${names[i]} fikk feil kort`));
+      seq.push(roles); if (starts.length) assert.notEqual(starts.at(-1), game.starter); starts.push(game.starter); assert.ok(!cats.includes(game.words.category), 'samme kategori igjen'); cats.push(game.words.category);
+    }
+    names.forEach((x, i) => { for (let g = 2; g < games; g++) assert.ok([0, 1, 2].some(k => seq[g - k][i] === 'sivil'), `${x} hadde spesialrolle tre ganger på rad`); });
+    assert.ok(new Set(seq.map(r => r.join())).size > 2, 'rollene står stille'); clean(p); return p;
+  }])),
   ...Object.fromEntries([[320, 568], [390, 844], [430, 932]].flatMap(([w, h]) => [false, true].map(big => [w, h, big])).map(([w, h, big]) => [`13 skjerm ${w} px${big ? ' stor tekst' : ''}`, async ({ browser, url, snap }) => {
     const names = ['Bestemor Ingeborg-Alexandra', 'Olav', 'Kristoffer Alexander', 'Ås', 'Øystein-Johannes', 'Ida'].map(n => n.slice(0, 24)), word = W('Redningshelikopter', 'Ambulansehelikopter', 'Yrker og verktøy');
       const p = await open(browser, url, { w, h, names, settings: { sound: false, big, calm: big }, media: big ? { reducedMotion: 'reduce' } : {}, rules: { hintTime: 15, hintLog: true, category: 'offentlig', voteTime: 20 }, fix: { roles: { Olav: 'imposter', [names[2]]: 'mrwhite' }, word, start: names[0] } }), L = s => layout(p, `${w} px${big ? ' stor tekst' : ''}: ${s}`);
@@ -156,6 +169,9 @@ export const lokalt = {
       const t = await front.innerText(), over = await front.evaluate(e => [...e.querySelectorAll('*')].filter(x => x.scrollWidth > x.clientWidth + 1 && x.clientWidth).map(x => x.textContent)); assert.deepEqual(over, []); assert.ok(await front.evaluate(e => e.scrollHeight <= e.clientHeight + 1), 'kortet er for lavt');
       const r = /Sivil|Imposter|Mr\. White/.exec(t)[0]; seen[r] = (seen[r] ?? 0) + 1; if (!i) await snap?.(p, `side-kort-${w}`); await p.mouse.up(); await p.waitForTimeout(420); }
     assert.deepEqual(seen, { Sivil: 4, Imposter: 1, 'Mr. White': 1 }); await p.waitForTimeout(100); await card.focus(); await p.keyboard.down('Enter'); await p.locator('#kort.open').waitFor(); await p.keyboard.up('Enter'); await p.locator('#kort:not(.open)').waitFor();
+    const spot = await p.locator('.deck').boundingBox(), had = {}; await p.mouse.move(spot.x + spot.width * 0.3, spot.y + spot.height * 0.3); // Raske trykk ved siden av kortet mens det snur seg.
+    for (let i = 0; i < 12; i++) { const who = await p.locator('#tur b').innerText(); await p.mouse.down(); await p.locator('#kort.open').waitFor(); (had[who] ??= []).push(/Sivil/.test(await front.innerText())); await p.mouse.up(); }
+    for (const [who, r] of Object.entries(had)) assert.ok(r.length === 2 && (r[0] || r[1]), `${who} fikk spesialrolle to ganger på rad`);
     assert.equal((await p.request.get(url + 'last-ned/DEKKORD.apk')).headers()['content-type'], 'application/vnd.android.package-archive');
     if (w === 390) { await p.waitForFunction(() => navigator.serviceWorker.ready.then(r => !!r.active)); await p.waitForFunction(() => !!navigator.serviceWorker.controller); await p.context().setOffline(true); await p.goto(url + 'index.html'); await p.btn('Spill på én mobil').waitFor(); await p.context().setOffline(false); await p.goto(url + 'index.html'); await p.locator('#kort').waitFor(); p.errors.length = 0; }
     await p.getByRole('link', { name: 'Spill nå' }).first().click(); await p.btn('Spill på én mobil').waitFor(); assert.match(p.url(), /spill\.html$/); clean(p); return p;

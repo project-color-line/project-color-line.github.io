@@ -1,7 +1,7 @@
 import { html, useState, useRef, useEffect, Button, IconButton, Screen, Sheet, Row, Toggle, Choice, Stepper, Tabs, cx, nav, toast, ask, buzz, joinNames, useBack, useWide } from './lib.js';
 import { Icon, Avatar, COLORS, COLOR_NAMES, SYMBOLS, RoleIcon } from './art.js';
 import { db, set, patch, setRules, NAME_MAX, freeLook, saveGroup } from '../store.js';
-import { DISCUSS_TIMES, HINT_TIMES, MODES, ROLES, SERIES, SPECIAL, VOTE_TIMES, countsProblem, countsText, civCount, isBlind, modeById, resolveCounts, rulesSummary, secText, setupProblem, DEFAULT_RULES } from '../core/rules.js';
+import { DISCUSS_TIMES, HINT_TIMES, MODES, ROLES, SERIES, SPECIAL, VOTE_TIMES, countsProblem, countsText, rosterText, eitherBad, civCount, isBlind, modeById, resolveCounts, rulesSummary, secText, setupProblem, DEFAULT_RULES } from '../core/rules.js';
 import { LEVELS, clean, norm, levelName } from '../core/words.js';
 import { activeSeries, catalog, startLocal, startProblem, usedWords, wordStatus } from '../local.js';
 import { newId } from '../core/rng.js';
@@ -92,7 +92,7 @@ export function Players() {
 export function Groups({ onClose }) {
   const { groups, draft } = db;
   const use = g => { patch('draft', { groupId: g.id, name: g.name, players: g.players }); onClose(); toast(`${g.name} er klar.`); };
-  const del = async g => { if (await ask({ title: `Slette ${g.name}?`, text: 'Gruppen forsvinner fra denne enheten. Historikken deres blir liggende til du sletter den selv.', yes: 'Slett gruppen', danger: true })) { set('groups', db.groups.filter(x => x.id !== g.id)); if (db.draft.groupId === g.id) patch('draft', { groupId: null }); } };
+  const del = async g => { if (await ask({ title: `Slette ${g.name}?`, text: 'Gruppen forsvinner fra denne enheten. Historikken deres blir liggende til du sletter den selv.', yes: 'Slett gruppen', danger: true })) { set('groups', db.groups.filter(x => x.id !== g.id)); { const { [g.id]: _, ...rest } = db.past; set('past', rest); } if (db.draft.groupId === g.id) patch('draft', { groupId: null }); } };
   return html`<${Sheet} title="Gjenger" onClose=${onClose} foot=${html`<${Button} kind="line" icon="plus" onClick=${() => { patch('draft', { groupId: null, name: 'Ny gjeng', players: [] }); onClose(); if (nav.top.name !== 'spillere') nav.go('spillere'); }}>Ny gjeng<//>`}>
     ${groups.length ? html`<div class="picks">${groups.map(g => html`<div class="pl" key=${g.id}><button type="button" class="who" onClick=${() => use(g)}><b>${g.name}${g.id === draft.groupId ? ' (valgt)' : ''}<small class="note" style="display:block;font-weight:400;margin-top:3px">${joinNames(g.players.map(p => p.name))}</small></b></button><${IconButton} n="trash" label=${`Slett ${g.name}`} onClick=${() => del(g)} /></div>`)}</div>` : html`<p>Gjengen lagres når dere starter det første partiet.</p>`}
   <//>`;
@@ -111,7 +111,7 @@ export function RuleRows() {
 }
 export function RuleSummary({ n }) {
   const r = db.draft.rules, m = modeById(r.mode), extra = rulesSummary(r).split(', ').slice(1).filter(x => !/^(enkel runde|nivå|alle nivåer|\d+ ordpakk|utvalgte)/.test(x));
-  const text = m.joke ? 'Alle er Mr. White' : countsText(resolveCounts(r, n), n);
+  const text = m.joke ? 'Alle er Mr. White' : rosterText(r, n);
   return html`${!setupProblem(r, n) && html`<p class="count">${text}</p>`}${extra.length > 0 && html`<p class="note" style="text-align:center;margin-top:5px">${extra.join(', ').replace(/^./, c => c.toUpperCase())}.</p>`}`;
 }
 
@@ -172,16 +172,16 @@ export const RoleChip = ({ role, n }) => html`<span class="rolechip" style=${{ '
 
 export function Modes({ tab: t0 }) {
   const r = db.draft.rules, n = count(), cur = modeById(r.mode), [tab, setTab] = useState(t0 ?? cur.tab);
-  const shown = Math.max(n, 6);
+  const shown = n >= 3 ? n : 6; // Uten nok spillere vises et eksempel.
   const pick = m => { if (m.id !== r.mode) setRules({ mode: m.id, counts: null, blind: null }); buzz(8); };
   return html`<${Screen} title="Modus" foot=${html`<${Button} onClick=${() => { if (nav.stack.length > 1) nav.back(); }}>Bruk ${cur.name}<//>`}>
     <div class="panel"><${Toggle} label="Lynrunde" sub=${r.simple && party.online == null ? 'Virker når mobilen styrer turen. Dere har valgt enkel runde.' : 'Fem sekunder per hint. Kan brukes sammen med alle modusene.'} disabled=${r.simple && party.online == null} on=${r.lightning && !(r.simple && party.online == null)} onChange=${v => setRules({ lightning: v })} /></div>
     <div style="height:14px" /><${Tabs} label="Type modus" value=${tab} onChange=${setTab} options=${[['vanlig', 'Klassikere'], ['spesial', 'Spesial']]} />
     <div class="modes" role="radiogroup" aria-label="Modus">${MODES.filter(m => m.tab === tab).map(m => {
-      const on = m.id === r.mode, size = Math.max(shown, m.min), c = m.joke ? null : on ? resolveCounts(r, size) : resolveCounts({ ...r, mode: m.id, counts: null }, size), few = n > 0 && n < m.min;
+      const on = m.id === r.mode, size = Math.max(shown, m.min), c = m.joke ? null : on ? resolveCounts(r, size) : resolveCounts({ ...r, mode: m.id, counts: null }, size), few = n > 0 && n < m.min, either = eitherBad(on ? r : { mode: m.id }, size);
       return html`<div class=${cx('mode', on && 'on')} key=${m.id}>
         <button type="button" role="radio" aria-checked=${on ? 'true' : 'false'} onClick=${() => pick(m)}><h3>${m.name}<span class="tick"><${Icon} n="check" size="15" /></span></h3><p>${on ? m.how : m.line}</p>
-          <span class="rc">${m.joke ? html`<${RoleChip} role="mrwhite" />` : c ? html`<${RoleChip} role="sivil" n=${civCount(c, size)} />${SPECIAL.filter(x => c[x]).map(x => html`<${RoleChip} role=${x} n=${c[x]} />`)}` : html`<span class="rolechip" style="--rc:var(--body)">Antallet er hemmelig</span>`}</span>
+          <span class="rc">${m.joke ? html`<${RoleChip} role="mrwhite" />` : either ? html`<${RoleChip} role="sivil" n=${size - 1} /><${RoleChip} role="imposter" /><span class="note">eller</span><${RoleChip} role="mrwhite" />` : c ? html`<${RoleChip} role="sivil" n=${civCount(c, size)} />${SPECIAL.filter(x => c[x]).map(x => html`<${RoleChip} role=${x} n=${c[x]} />`)}` : html`<span class="rolechip" style="--rc:var(--body)">Antallet er hemmelig</span>`}</span>
           ${few && html`<span class="note">Krever minst ${m.min} spillere.</span>`}</button>
         ${on && m.edit.length > 0 && html`<div class="more"><${CountEditor} m=${m} n=${size} real=${n} /></div>`}
       </div>`; })}</div>
@@ -192,7 +192,7 @@ function CountEditor({ m, n, real }) {
   const r = db.draft.rules, c = resolveCounts(r, n), change = (role, v) => setRules({ counts: { ...c, [role]: v } });
   const bad = countsProblem(c, n, m);
   return html`${m.edit.map(role => html`<${Stepper} key=${role} label=${ROLES[role].name} sub=${m.edit.length > 3 ? ROLE_HELP[role] : null} value=${c[role] ?? 0} max=${['agent', 'livvakt'].includes(role) ? 1 : ['narr', 'jeger', 'muldvarp'].includes(role) ? 2 : 9} onChange=${v => change(role, v)} />`)}
-    ${bad ? html`<p class="err" role="alert" style="padding-top:6px">${bad}</p>` : html`<p class="note" style="padding-top:4px">${real < 3 || real !== n ? `Vist for ${n} spillere.` : 'Antallet tilpasses når dere blir flere eller færre.'}${r.counts ? html` <button type="button" class="linkish" onClick=${() => setRules({ counts: null })}>Bruk anbefalt antall</button>` : ''}</p>`}`;
+    ${bad ? html`<p class="err" role="alert" style="padding-top:6px">${bad}</p>` : html`<p class="note" style="padding-top:4px">${real < 3 || real !== n ? `Vist for ${n} spillere.` : 'Antallet tilpasses når dere blir flere eller færre.'}${eitherBad(r, n) ? ' Spillet trekker om det blir Imposter eller Mr. White.' : ''}${r.counts ? html` <button type="button" class="linkish" onClick=${() => setRules({ counts: null })}>Bruk anbefalt antall</button>` : ''}</p>`}`;
 }
 
 /* ---------- ordpakker ---------- */

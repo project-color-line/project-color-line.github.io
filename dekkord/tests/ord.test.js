@@ -72,6 +72,16 @@ test('tullerunden gir hver spiller et eget ord fra én valgt kategori', () => {
   assert.equal(drawEach(cat, [], 5, seeded(1)).each.length, 5);
 });
 
+test('samme kategori kommer ikke igjen med en gang', () => {
+  const items = pool(buildCatalog({}), { packs: 'alle', levels: ['normal'] }), few = items.filter(i => ['Dyr', 'Havet', 'Vær'].includes(i.packName));
+  for (const [list, gap, games] of [[items, 6, 40], [few, 1, 5]]) for (let k = 0; k < 60; k++) {
+    const rng = seeded(k), used = [], cats = [];
+    for (let i = 0; i < games; i++) { const w = drawWord(list, used, rng); assert.ok(!cats.slice(-gap).includes(w.category) || list === few, `${w.category} kom igjen: ${cats.slice(-gap)}`); if (list === few && i < 3) assert.notEqual(w.category, cats.at(-1)); used.push(w.pairId); cats.push(w.category); }
+  }
+  // Med bare én kategori må den få komme hver gang.
+  const one = items.filter(i => i.packName === 'Dyr'), used = []; for (const _ of one) used.push(drawWord(one, used, seeded(1)).pairId); assert.equal(new Set(used).size, one.length);
+});
+
 test('nettsiden stemmer med spillet', () => {
   const root = new URL('..', import.meta.url), page = readFileSync(new URL('index.html', root), 'utf8'), has = t => assert.ok(page.includes(t), `mangler «${t}»`);
   for (const m of MODES) has(`<dt>${m.name}</dt><dd>${m.line}</dd>`); for (const r of Object.values(ROLES)) has(`<h4>${r.name}</h4>`);

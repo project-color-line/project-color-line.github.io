@@ -39,7 +39,7 @@ h1 { font-size: clamp(2.9rem, 13.5vw, 6.4rem); line-height: .95; letter-spacing:
 .pitch p { max-width: 31em; margin-top: 18px; font-size: 1.125rem; font-weight: 500; } .pitch .cta { margin-top: 24px; }
 
 .demo { display: grid; justify-items: center; gap: 16px; text-align: center; } .turn { font-size: 1.125rem; font-weight: 500; } .turn b { font: 700 1.5rem/1.1 var(--display); display: block; } .help { font-weight: 700; color: var(--ink); min-height: 1.6em; margin-top: 14px; }
-.deck { position: relative; width: min(244px, 66vw); aspect-ratio: 119 / 158; perspective: 1100px; }
+.deck { position: relative; width: min(244px, 66vw); aspect-ratio: 119 / 158; perspective: 1100px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .under { position: absolute; inset: 0; border-radius: 12.6% / 9.5%; background: linear-gradient(135deg, #4B4070, #332A52); transform: rotate(-9deg) translate(-5%, 1%); }
 .card { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transform: rotate(4deg); transform-style: preserve-3d; transition: transform .38s var(--ease); touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 34px; }
 .card.press { transform: rotate(2deg) scale(.97); } .card.open { transform: rotateY(180deg); }

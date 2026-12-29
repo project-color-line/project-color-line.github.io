@@ -1,7 +1,7 @@
 // Styrer partier på én mobil: starter, lagrer, avslutter og teller.
 import { db, set, patch, saveGroup } from './store.js';
-import { act, createGame, GameError, planGame } from './core/game.js';
-import { modeById, needsPair, resolveCounts, setupProblem } from './core/rules.js';
+import { act, createGame, GameError, planGame, remember } from './core/game.js';
+import { eitherBad, modeById, needsPair, resolveCounts, setupProblem } from './core/rules.js';
 import { buildCatalog, drawEach, drawWord, packIds, pool, reshuffle } from './core/words.js';
 import { addRecord, countGame, jokeIsNext, makeRecord, newSeries, seriesDone } from './core/evening.js';
 import { newId, random } from './core/rng.js';
@@ -48,7 +48,9 @@ export function startLocal({ mix = false } = {}) {
   const counts = rules.series > 0 && !modeById(rules.mode).joke;
   let series = counts ? (activeSeries() ?? newSeries({ id: newId('s'), groupId: g.id, length: rules.series, joke: rules.joke, rng: random })) : null;
   const joke = jokeIsNext(series);
-  const plan = planGame(rules, players.length, random, { joke });
+  const past = Array.isArray(db.past[g.id]) ? db.past[g.id] : [], has = db.used[g.id] ?? [];
+  const pairs = mix || !eitherBad(rules, players.length) || pool(catalog(), { packs: rules.packs, levels: rules.levels, needPair: true }).some(i => !has.includes(i.id));
+  const plan = planGame(rules, players.length, random, { joke, past, pairs });
   const items = pool(catalog(), { packs: rules.packs, levels: rules.levels, needPair: joke || plan.needPair });
   let used = usedWords();
   if (mix) { used = reshuffle(items, used); set('used', { ...db.used, [g.id]: used }); }
@@ -65,9 +67,9 @@ export function startLocal({ mix = false } = {}) {
   }
   if (fx?.word && !plan.joke) word = { ...word, ...fx.word };
 
-  const game = createGame({ id: newId('p'), players, rules, plan, word, rng: random, now: Date.now(), prevStart: db.last[g.id], forceRoles: force, forceStart: fx?.start ? byName(fx.start) : null });
+  const game = createGame({ id: newId('p'), players, rules, plan, word, rng: random, now: Date.now(), past, forceRoles: force, forceStart: fx?.start ? byName(fx.start) : null });
   if (!plan.joke) set('used', { ...db.used, [g.id]: [...used.filter(id => id !== word.pairId), word.pairId] });
-  set('last', { ...db.last, [g.id]: game.starter });
+  set('past', { ...db.past, [g.id]: remember(past, game) }); // Også partier som avbrytes, for kortene er sett.
   set('series', series);
   set('live', { game, groupId: g.id, seriesId: series?.id ?? null, savedAt: Date.now() });
   nav.root('spill');

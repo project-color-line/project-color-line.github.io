@@ -119,6 +119,17 @@ test('skriftlige hint, navngitte stemmer, likt to ganger og serie', async t => {
   const v = await Olav.phase('resultat'); assert.equal(v.rec.winner, 'sivile'); assert.equal(v.rec.votes[0].named.length, 5); assert.equal(v.series.played, 1); assert.equal(v.series.rows.filter(r => r.points === 1).length, 3);
 });
 
+test('rollene går på omgang i nettrommet også', async t => {
+  const g = await room(SIX.slice(0, 5), { start: false }); t.after(g.close); const seq = []; let key = null;
+  assert.ok((await g.host.do('start', {})).ok);
+  for (let i = 0; i < 9; i++) {
+    if (i) assert.ok((await g.host.do('avbryt', { again: true })).ok);
+    const views = await Promise.all(g.all.map(c => c.until(v => v.game?.phase === 'utdeling' && v.game.id !== key && v.me.card))); key = views[0].game.id;
+    seq.push(views.map(v => v.me.card.role)); assert.deepEqual(seq.at(-1).filter(r => r !== 'sivil').sort(), ['imposter', 'mrwhite']); assert.ok(!('past' in views[0]) && !/"past"/.test(g.host.raw), 'tidligere roller skal ikke sendes ut');
+  }
+  g.all.forEach((_, p) => { for (let i = 2; i < seq.length; i++) assert.ok([0, 1, 2].some(k => seq[i - k][p] === 'sivil'), JSON.stringify(seq)); });
+});
+
 test('serveren gir ikke fra seg interne filer', async () => {
   for (const p of ['package.json', 'server/room.js', 'server/server.js', 'tests/hjelp.js', '../index.html', '%2e%2e/%2e%2e/etc/passwd', 'js/%2e%2e/package.json', '.git/config']) assert.equal((await fetch(base + p)).status === 200 && !p.startsWith('..'), false, p);
   for (const p of ['', 'spill.html', 'index.html', 'nettside/side.css', 'js/app.js', 'css/app.css', 'fonts/dm-sans.woff2']) assert.equal((await fetch(base + p)).status, 200, p);

@@ -127,6 +127,10 @@ export function countsText(c, n) {
   return parts.join(' · ');
 }
 
+// I Blandet med tre eller fire er det bare plass til én bedrager. Da trekkes det om det blir Imposter eller Mr. White.
+export const eitherBad = (rules, n) => rules.mode === 'blandet' && !rules.counts && n < 5;
+export const rosterText = (rules, n) => eitherBad(rules, n) ? `${n - 1} sivile · 1 Imposter eller Mr. White` : countsText(resolveCounts(rules, n), n);
+
 export function chaosCounts(n, rng, { special = false } = {}) {
   const maxBad = Math.min(Math.ceil(n / 2) - 1, Math.max(2, Math.round(n / 3)));
   const c = Object.fromEntries(SPECIAL.map(r => [r, 0]));
@@ -145,13 +149,24 @@ export function shuffle(list, rng) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-// Rollene er uavhengige av rekkefølgen i listen.
-export function assignRoles(ids, counts, rng) {
-  const roles = {};
-  const deck = SPECIAL.flatMap(r => Array(counts[r] ?? 0).fill(r));
-  while (deck.length < ids.length) deck.push('sivil');
-  const mixed = shuffle(deck, rng);
-  shuffle(ids, rng).forEach((id, i) => { roles[id] = mixed[i]; });
+// Hvor lett en spiller trekkes til en spesialrolle. «had» er rollene hen har hatt før, den siste først.
+// Den som nettopp hadde en, trekkes sjeldnere, men er aldri helt trygg. To på rad er nok, så lenge andre kan ta den tredje.
+function chance(role, had) {
+  const was = had.map(r => r !== 'sivil'); let w = 1;
+  if (was[0]) w *= was[1] ? 1e-6 : 0.7;
+  if (had[0] === role) w *= 0.85;
+  const wait = was.indexOf(true); // Partier på rad som sivil.
+  return w * (1 + (wait < 0 ? was.length : wait) / 2);
+}
+// Rollene er uavhengige av rekkefølgen i listen. «past» er de siste partiene i gjengen, det siste først.
+export function assignRoles(ids, counts, rng, past = []) {
+  const left = shuffle(ids, rng), roles = Object.fromEntries(ids.map(id => [id, 'sivil']));
+  const had = Object.fromEntries(ids.map(id => [id, past.map(g => g.roles?.[id]).filter(Boolean)]));
+  for (const role of shuffle(SPECIAL.flatMap(r => Array(counts[r] ?? 0).fill(r)), rng)) {
+    const w = left.map(id => chance(role, had[id])); let x = rng() * w.reduce((a, b) => a + b, 0), i = 0;
+    while (i < left.length - 1 && (x -= w[i]) >= 0) i++;
+    roles[left.splice(i, 1)[0]] = role;
+  }
   return roles;
 }
 

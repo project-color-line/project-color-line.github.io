@@ -117,7 +117,7 @@ export function GuessForm({ onLock }) {
 }
 
 const STARTERS = ['Hvilke to hint passer dårligst sammen?', 'Hvem brukte lengst tid på å finne et ord?', 'Hvilket hint kunne passet til hva som helst?', 'Hvem har vært stille lenge?', 'Hvilket hint overrasket dere mest?', 'Hvem vil forklare hintet sitt?', 'Hvem har dere glemt å snakke om?', 'Hvilket hint var tryggest?', 'Er det noen som bare hang seg på et annet hint?', 'Hvem ville du stolt på akkurat nå?'];
-export const starterFor = key => STARTERS[[...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % STARTERS.length];
+export const starterFor = (id, round) => STARTERS[([...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) + round) % STARTERS.length]; // Nytt spørsmål i hver runde.
 export const HintList = ({ hints, players, round, onPick, quote }) => html`<div class="hints">${hints.map((h, i) => { const p = players.find(x => x.id === h.pid); const body = html`<${Avatar} p=${p} size="32" symbol=${false} /><b>${h.text}</b><small>${p.name}${round ? '' : `, runde ${h.round}`}</small>`; return onPick ? html`<button type="button" class="hintline" key=${i} style=${quote === i ? 'box-shadow:inset 0 0 0 1.5px var(--link)' : ''} onClick=${() => onPick(h, i)}>${body}<${Icon} n="quote" size="18" /></button>` : html`<div class="hintline" key=${i}>${body}</div>`; })}</div>`;
 export const Crowd = ({ players, active, size = 50 }) => html`<div class="crowd">${players.map(p => html`<span class=${cx('face', !active.includes(p.id) && 'gone')} key=${p.id}><${Avatar} p=${p} size=${size} />${p.name}</span>`)}</div>`;
 
@@ -193,7 +193,7 @@ function Discuss({ s, menu }) {
     <div class="mid"><h1 class="big">Hvem bløffer?</h1>
       ${clock && html`<${Timer} clock=${clock} />`}
       ${over && html`<p class="lead"><b>${s.rules.simple ? 'Gjør dere klare til å peke.' : `Gi mobilen til ${first.name}, som stemmer først.`}</b></p>`}
-      ${!over && html`<p class="starter">${starterFor(s.id + s.round)}</p>`}
+      ${!over && html`<p class="starter">${starterFor(s.id, s.round)}</p>`}
       <${Crowd} players=${s.players.filter(p => s.active.includes(p.id))} active=${s.active} size="44" />
       ${hints.length > 0 && html`<div style="width:100%"><h2 class="sec">Alle hintene</h2><${HintList} hints=${hints} players=${s.players} /></div>`}</div><//>`;
 }

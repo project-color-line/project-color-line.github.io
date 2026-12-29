@@ -126,7 +126,7 @@ function NHint({ v, s, me, go, menu, clock, P }) {
 function NTalk({ s, me, go, menu, clock }) {
   const now = useNow(!!clock, 500), over = clock && clock.left(now) <= 0;
   return html`<${Stage} left=${`Runde ${s.round}`} right="Diskusjon" menu=${menu} foot=${me.host ? html`<${Button} arrow onClick=${() => go('vote')}>Gå til avstemning<//>${clock && html`<div class="pair"><${Button} kind="line" onClick=${() => go('more')}>+30 sek<//><${Button} kind="line" disabled=${over} onClick=${() => go(clock.paused ? 'resume' : 'pause')}>${clock.paused ? 'Fortsett' : 'Pause'}<//></div>`}` : over && s.active.includes(me.id) ? html`<${Button} arrow onClick=${() => go('vote')}>Gå til avstemning<//>` : html`<${Waiting}>Verten starter avstemningen.<//>`}>
-    <div class="mid"><h1 class="big">Hvem bløffer?</h1>${clock && html`<${Timer} clock=${clock} />`}<p class="starter">${starterFor(s.id + s.round)}</p>
+    <div class="mid"><h1 class="big">Hvem bløffer?</h1>${clock && html`<${Timer} clock=${clock} />`}<p class="starter">${starterFor(s.id, s.round)}</p>
       <${Crowd} players=${s.players.filter(p => s.active.includes(p.id))} active=${s.active} size="44" />${s.hints.length > 0 && html`<div style="width:100%"><h2 class="sec">Alle hintene</h2><${HintList} hints=${s.hints} players=${s.players} /></div>`}<${MyCard} me=${me} /></div><//>`;
 }
 function NVote({ s, me, go, menu, clock, P }) {

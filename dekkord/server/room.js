@@ -1,5 +1,5 @@
 // Ett privat rom. All spillinformasjon bor her. Hver spiller får bare sitt eget kort.
-import { act, cardFor, createGame, GameError, hintTurn, defenseTurn, isOver, isPaused, planGame, publicView, stepKey, timeLeft } from '../js/core/game.js';
+import { act, cardFor, createGame, GameError, hintTurn, defenseTurn, isOver, isPaused, planGame, remember, publicView, stepKey, timeLeft } from '../js/core/game.js';
 import { DEFAULT_RULES, modeById, needsPair, sanitizeRules, setupProblem } from '../js/core/rules.js';
 import { buildCatalog, clean, drawEach, drawWord, LEVEL_IDS, makeItem, norm, pool, reshuffle } from '../js/core/words.js';
 import { countGame, jokeIsNext, makeRecord, newSeries, seriesDone, standings } from '../js/core/evening.js';
@@ -11,7 +11,7 @@ const fail = (code, message, status) => { throw new RoomError(code, message, sta
 
 export class Room {
   constructor(code, { rng = Math.random, now = Date.now, allowFixture = false, grace = GRACE, hostGrace = HOST_GRACE } = {}) {
-    Object.assign(this, { code, rng, now, allowFixture, grace, hostGrace, members: [], host: null, locked: false, written: false, rules: { ...DEFAULT_RULES }, game: null, rec: null, series: null, used: [], custom: [], edits: {}, last: null, seq: 0, touched: now(), autoPaused: false, since: 0 });
+    Object.assign(this, { code, rng, now, allowFixture, grace, hostGrace, members: [], host: null, locked: false, written: false, rules: { ...DEFAULT_RULES }, game: null, rec: null, series: null, used: [], custom: [], edits: {}, past: [], seq: 0, touched: now(), autoPaused: false, since: 0 });
   }
   get status() { return this.game ? (isOver(this.game) ? 'resultat' : 'spill') : 'lobby'; }
   get playing() { return this.status === 'spill'; }
@@ -96,7 +96,8 @@ export class Room {
     const mode = modeById(rules.mode);
     if (!rules.series || mode.joke) this.series = null;
     else if (!this.series || this.series.length !== rules.series || seriesDone(this.series)) this.series = newSeries({ id: newId('s'), groupId: 'nett', length: rules.series, joke: rules.joke, rng: this.rng });
-    const joke = jokeIsNext(this.series), plan = planGame(rules, here.length, this.rng, { joke }), cat = buildCatalog({ custom: this.custom, edits: this.edits });
+    const joke = jokeIsNext(this.series), cat = buildCatalog({ custom: this.custom, edits: this.edits }), pairs = mix || pool(cat, { packs: rules.packs, levels: rules.levels, needPair: true }).some(i => !this.used.includes(i.id));
+    const plan = planGame(rules, here.length, this.rng, { joke, past: this.past, pairs });
     const items = pool(cat, { packs: rules.packs, levels: rules.levels, needPair: joke || plan.needPair });
     if (!items.length && !plan.joke) fail('tomt', 'Utvalget har ingen ord på dette nivået.');
     if (mix) this.used = reshuffle(items, this.used);
@@ -108,9 +109,9 @@ export class Room {
       for (const r of Object.values(forceRoles)) if (r !== 'sivil') plan.counts[r] = (plan.counts[r] ?? 0) + 1;
       plan.needPair = needsPair(plan.counts); if (fixture.word) word = { ...word, ...fixture.word }; forceStart = here.find(m => m.name === fixture.start)?.id ?? null;
     }
-    this.game = createGame({ id: newId('p'), players: here, rules, plan, word, rng: this.rng, now: this.now(), prevStart: this.last, device: 'nett', written: this.written, forceRoles, forceStart });
+    this.game = createGame({ id: newId('p'), players: here, rules, plan, word, rng: this.rng, now: this.now(), past: this.past, device: 'nett', written: this.written, forceRoles, forceStart });
     if (!plan.joke) this.used.push(word.pairId);
-    this.last = this.game.starter; this.rec = null; this.autoPaused = false; this.since = this.now();
+    this.past = remember(this.past, this.game); this.rec = null; this.autoPaused = false; this.since = this.now();
     for (const m of this.members) m.ready = true;
   }
 

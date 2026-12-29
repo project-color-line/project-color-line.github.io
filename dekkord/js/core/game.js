@@ -1,6 +1,6 @@
 // Regelmotoren. Én bestemt fase om gangen, og bare gyldige handlinger slipper gjennom.
 // Brukes både av lokalspillet og av serveren. Ingen DOM, ingen klokke og ingen tilfeldighet utenom det som sendes inn.
-import { assignRoles, chaosCounts, countsText, hintSeconds, isBad, isBlind, modeById, needsPair, resolveCounts, ROLES, setupProblem, shuffle, SPECIAL } from './rules.js';
+import { assignRoles, chaosCounts, eitherBad, hintSeconds, isBad, isBlind, modeById, needsPair, resolveCounts, ROLES, rosterText, setupProblem, shuffle, SPECIAL } from './rules.js';
 import { clean, guessIsRight, hintProblem, HINT_PROBLEMS } from './words.js';
 
 export const DEFENSE_SECONDS = 15;
@@ -17,22 +17,30 @@ const pauseTimer = (t, now) => t && t.endsAt != null ? { ...t, left: timeLeft(t,
 const resumeTimer = (t, now) => t && t.endsAt == null ? { ...t, endsAt: now + t.left, left: null } : t;
 
 /* ---------- start ---------- */
+// Gjengens siste partier, det siste først. Uten dem ville trekningen kunne gi den samme spilleren samme rolle gang på gang.
+export const remember = (past, s) => [{ roles: s.joke ? {} : s.roles, start: s.starter, targets: Object.values(s.targets) }, ...(Array.isArray(past) ? past : [])].slice(0, 8);
+
 // Trekker rolleantallet før utdeling, slik at ordtrekningen vet om modusen trenger ett eller to ord.
-export function planGame(rules, n, rng, { joke = false } = {}) {
+// «pairs» er usann når det ikke finnes flere ordpar å trekke.
+export function planGame(rules, n, rng, { joke = false, past = [], pairs = true } = {}) {
   const problem = setupProblem(rules, n);
   if (problem) fail('oppsett', problem);
   if (modeById(rules.mode).joke) return { joke: true, counts: { mrwhite: n }, needPair: false };
   if (joke) return { joke: true, each: true, counts: { imposter: n }, needPair: false };
   const counts = resolveCounts(rules, n) ?? chaosCounts(n, rng, { special: rules.chaosSpecial });
+  if (eitherBad(rules, n) && pairs) {
+    const [a, b] = past.map(g => Object.values(g.roles ?? {}).find(r => r === 'imposter' || r === 'mrwhite')), white = a && a === b ? 1 : 0.65;
+    if (rng() < (!a ? 0.5 : a === 'mrwhite' ? white : 1 - white)) Object.assign(counts, { imposter: 1, mrwhite: 0 });
+  }
   return { joke: false, counts, needPair: needsPair(counts) };
 }
 
-export function createGame({ id, players, rules, plan, word, rng, now, prevStart = null, device = 'en', written = false, forceRoles = null, forceStart = null }) {
+export function createGame({ id, players, rules, plan, word, rng, now, past = [], device = 'en', written = false, forceRoles = null, forceStart = null }) {
   const ids = players.map(p => p.id);
   if (new Set(ids).size !== ids.length) fail('oppsett', 'To spillere har samme ID.');
   const { joke, counts, needPair } = plan;
   if ((!joke && !word) || (plan.each && word?.each?.length !== ids.length)) fail('ord', 'Det finnes ikke noe ord å dele ut.');
-  const roles = forceRoles ?? assignRoles(ids, counts, rng);
+  const roles = forceRoles ?? assignRoles(ids, counts, rng, past);
   const s = {
     v: 1, id, device, written, players: players.map(({ id, name, color, symbol }) => ({ id, name, color, symbol })),
     rules, joke, counts, roles,
@@ -48,23 +56,26 @@ export function createGame({ id, players, rules, plan, word, rng, now, prevStart
   for (const p of ids) {
     if (roles[p] === 'livvakt') s.protects[p] = imps[Math.floor(rng() * imps.length)];
     if (roles[p] === 'jeger') {
-      const list = rules.mode === 'duell' ? imps : ids.filter(x => x !== p && roles[x] !== 'jeger');
+      const all = rules.mode === 'duell' ? imps : ids.filter(x => x !== p && roles[x] !== 'jeger'), fresh = all.filter(x => !past[0]?.targets?.includes(x)), list = fresh.length ? fresh : all;
       s.targets[p] = list[Math.floor(rng() * list.length)];
     }
   }
-  s.starter = forceStart ?? pickStart(s, rng, prevStart);
+  s.starter = forceStart ?? pickStart(s, rng, past.map(g => g.start));
   s.order = roundOrder(s, rng);
   return s;
 }
 
-function pickStart(s, rng, avoid) {
+// «recent» er de siste som begynte, den siste først. Halve bordet får begynne før noen får gjøre det igjen.
+function pickStart(s, rng, recent) {
   let list = s.active;
   if (s.round === 1 && !s.rules.whiteCanStart && !s.joke) {
     const others = list.filter(p => s.roles[p] !== 'mrwhite');
     if (others.length) list = others;
   }
-  const fresh = list.filter(p => p !== avoid);
-  if (fresh.length) list = fresh;
+  for (let k = Math.max(1, Math.floor((s.active.length - 1) / 2)); k > 0; k--) {
+    const fresh = list.filter(p => !recent.slice(0, k).includes(p));
+    if (fresh.length) { list = fresh; break; }
+  }
   return list[Math.floor(rng() * list.length)];
 }
 function roundOrder(s, rng) {
@@ -109,7 +120,7 @@ function afterElimination(s, now, rng) {
 }
 function nextRound(s, now, rng) {
   s.round++;
-  s.starter = s.rules.order === 'tilfeldig' ? pickStart(s, rng, s.starter) : nextSeat(s);
+  s.starter = s.rules.order === 'tilfeldig' ? pickStart(s, rng, [s.starter]) : nextSeat(s);
   s.order = roundOrder(s, rng);
   startHints(s, now);
 }
@@ -285,7 +296,7 @@ export function cardFor(s, pid) {
   if (role === 'livvakt') { const x = nameOf(s, s.protects[pid]); return card('ord', `${x} er Imposter. Pass på at ${x} ikke blir stemt ut.`, { word: w.civ }); }
   if (role === 'jeger') return card('ord', `Få de andre til å stemme ut ${nameOf(s, s.targets[pid])} mens du selv er med.`, { word: w.civ });
   // I tullerunden ser kortet ut som et vanlig kort i samme modus, også der ingen ellers er Imposter.
-  const plan = (s.joke ? resolveCounts(s.rules, s.players.length) : s.counts) ?? {}, word = w.each ? w.each[pid] : role === 'sivil' ? w.civ : w.alt;
+  const plan = { ...(s.joke ? resolveCounts(s.rules, s.players.length) : s.counts), ...(eitherBad(s.rules, s.players.length) && { imposter: 1 }) }, word = w.each ? w.each[pid] : role === 'sivil' ? w.civ : w.alt;
   if (role === 'imposter' && !blind && (!w.each || plan.imposter)) return card('ord', 'De andre har et ord som ligner. Lat som du har det samme.', { word });
   // Muldvarpen og blinde Impostere får nøyaktig samme kort som de sivile.
   const might = ['Sivil', blind && (s.rules.mode === 'kaos' || plan.imposter) && 'Imposter', plan.muldvarp && 'Muldvarp'].filter(Boolean);
@@ -293,7 +304,7 @@ export function cardFor(s, pid) {
   return { kind: 'ord', role: null, label: might.length > 2 ? 'Sivil eller bedrager?' : might.join(' eller ') + '?', word, note: 'Ingen vet det sikkert ennå. Hør om de andre har samme ord som deg.' };
 }
 
-export const countsLine = s => modeById(s.rules.mode).joke ? 'Alle er Mr. White' : modeById(s.rules.mode).auto ? countsText(resolveCounts(s.rules, s.players.length), s.players.length) : 'Antallet er hemmelig';
+export const countsLine = s => modeById(s.rules.mode).joke ? 'Alle er Mr. White' : modeById(s.rules.mode).auto ? rosterText(s.rules, s.players.length) : 'Antallet er hemmelig';
 
 // Det som er offentlig ved bordet akkurat nå. Inneholder aldri ord, roller som ikke er avslørt, eller hvem som stemte på hvem.
 export function publicView(s, now) {

@@ -42,6 +42,15 @@ Skal dere spille fra hvert deres sted, må `server/server.js` kjøre på en mask
 - `last-ned/DEKKORD.apk` er Android-appen. Legg inn en ny fil der når du har bygget en ny versjon.
 - `node tools/delebilde.mjs` lager bildet som vises når noen deler lenken.
 
+## Slik trekkes rollene
+
+Trekningen er tilfeldig, men husker de åtte siste partiene i gjengen (`past` i lagringen, `remember` i `js/core/game.js`).
+
+- Den som nettopp hadde en spesialrolle, får sjeldnere en ny. Ingen får det tre ganger på rad så lenge andre kan ta den.
+- Den som lenge har vært Sivil, får større sjanse. Den forrige bedrageren kan fortsatt bli trukket, så ingen er automatisk frikjent.
+- Halve bordet får begynne før noen får begynne igjen, og kategoriene fra de siste partiene hviler.
+- I Blandet med tre eller fire trekkes det om bedrageren blir Imposter eller Mr. White.
+
 ## Slik er det bygget
 
 | Del | Innhold |

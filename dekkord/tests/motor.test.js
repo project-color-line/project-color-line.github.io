@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { game, people, BLANDET, TWO_WHITE, WORD } from './hjelp.js';
-import { act, cardFor, dealTurn, hintTurn, planGame, pointsFor, publicView, resultOf, shelve, stepKey, timeLeft, voteTurn } from '../js/core/game.js';
-import { assignRoles, badCount, isBad, chaosCounts, civCount, countsProblem, countsText, DEFAULT_RULES, resolveCounts, ROLES, setupProblem } from '../js/core/rules.js';
+import { act, cardFor, dealTurn, hintTurn, planGame, pointsFor, publicView, remember, resultOf, shelve, stepKey, timeLeft, voteTurn } from '../js/core/game.js';
+import { assignRoles, badCount, isBad, chaosCounts, civCount, countsProblem, countsText, DEFAULT_RULES, rosterText, resolveCounts, ROLES, setupProblem } from '../js/core/rules.js';
 import { addRecord, champions, countGame, jokeIsNext, makeRecord, newSeries, playerStats, seriesDone, standings } from '../js/core/evening.js';
 import { seeded } from '../js/core/rng.js';
 
@@ -42,7 +42,7 @@ test('03 når rollen er skjult, får Olav og Henrik samme korttype', () => {
     assert.deepEqual([olav.word, henrik.word], ['Lilje', 'Tulipan']); assert.deepEqual({ ...olav, word: 0 }, { ...henrik, word: 0 });
     assert.deepEqual([olav.role, olav.label], [null, 'Sivil eller Imposter?']);
   }
-  assert.equal(cardFor(game({ roles: { olav: 'sivil', henrik: 'sivil', even: 'mrwhite' }, n: 3, rules: { blind: true } }).s, 'olav').label, 'Sivil', 'uten Imposter er det ingenting å lure på');
+  assert.equal(cardFor(game({ roles: { olav: 'sivil', henrik: 'sivil', even: 'mrwhite' }, n: 3, rules: { blind: true, counts: { imposter: 0, mrwhite: 1 } } }).s, 'olav').label, 'Sivil', 'uten Imposter er det ingenting å lure på');
 });
 
 test('alle rollene har navn og en kort forklaring på kortet', () => {
@@ -250,7 +250,7 @@ test('rollene fordeles jevnt uansett plass i listen, og start kan være Mr. Whit
   for (let i = 0; i < 600; i++) {
     const a = game({ seed: i, roles: BLANDET, forceStart: null }); if (a.s.starter === 'even') white++;
     const b = game({ seed: i, roles: BLANDET, forceStart: null, rules: { whiteCanStart: false } }); if (b.s.starter === 'even') blocked++;
-    const c = game({ seed: i, roles: BLANDET, forceStart: null, prevStart: 'ida' }); assert.notEqual(c.s.starter, 'ida');
+    const c = game({ seed: i, roles: BLANDET, forceStart: null, past: [{ start: 'ida', roles: {} }] }); assert.notEqual(c.s.starter, 'ida');
   }
   assert.ok(white > 60); assert.equal(blocked, 0);
 });
@@ -302,4 +302,52 @@ test('enkel runde: peking, likt og siste sjanse uten at mobilen går rundt', () 
   g.do('talk'); g.do('vote'); g.do('point', { targets: ['even'] }); assert.equal(g.s.phase, 'sistesjanse'); g.do('guess', { pid: 'even', text: 'x' }); g.do('next'); g.do('talk'); g.do('vote'); g.do('point', { targets: ['henrik'] }); g.do('next');
   assert.equal(g.s.result.winner, 'sivile'); assert.deepEqual(g.s.votes.map(v => v.pointed), [['olav', 'even'], ['olav', 'even'], ['even'], ['henrik']]);
   const h = game({ roles: BLANDET }).toVote(); h.do('vote'); assert.throws(() => h.do('point', { targets: ['even'] })); assert.throws(() => game({ roles: BLANDET }).deal().do('talk'));
+});
+
+// Spiller mange kvelder på rad med samme gjeng og ser på hva hver enkelt får.
+function evenings(n, rules, { nights = 150, games = 12 } = {}) {
+  const out = { three: 0, same: 0, deals: 0, again: 0, bads: 0, dry: 0, hits: {}, kinds: {}, starts: 0 };
+  for (let k = 0; k < nights; k++) {
+    let past = [], prev = null; const seq = {}, starts = [];
+    for (let i = 0; i < games; i++) {
+      const { s } = game({ n, seed: 7000 * n + 100 * k + i, rules, forceStart: null, past }), ids = s.players.map(p => p.id); past = remember(past, s);
+      if (prev) { out.deals++; if (ids.every(p => s.roles[p] === prev[p])) out.same++; for (const p of ids) if (prev[p] !== 'sivil') { out.bads++; if (s.roles[p] !== 'sivil') out.again++; } }
+      for (const p of ids) { (seq[p] ??= []).push(s.roles[p]); if (s.roles[p] !== 'sivil') { out.hits[p] = (out.hits[p] ?? 0) + 1; out.kinds[s.roles[p]] = (out.kinds[s.roles[p]] ?? 0) + 1; } }
+      const recent = starts.slice(-Math.max(1, Math.floor((n - 1) / 2))); if (recent.includes(s.starter)) out.starts++;
+      starts.push(s.starter); prev = s.roles;
+    }
+    for (const r of Object.values(seq)) { if (r.some((x, i) => i > 1 && x !== 'sivil' && r[i - 1] !== 'sivil' && r[i - 2] !== 'sivil')) out.three++; if (r.every(x => x === 'sivil')) out.dry++; }
+  }
+  return out;
+}
+
+test('samme spiller blir ikke sittende med samme rolle parti etter parti', () => {
+  for (const mode of ['klassisk', 'blandet', 'mrwhite', 'kaos']) for (const n of [3, 4, 5, 6, 8, 12]) {
+    const e = evenings(n, { mode }), at = `${mode} ${n}: ${JSON.stringify(e)}`, hits = Object.values(e.hits), mean = hits.reduce((a, b) => a + b, 0) / n;
+    assert.equal(e.three, 0, 'spesialrolle tre ganger på rad. ' + at);
+    assert.ok(e.same / e.deals < 0.15, 'hele bordet likt som sist. ' + at);
+    assert.ok(e.again / e.bads > 0.02, 'forrige bedrager må fortsatt kunne trekkes, ellers er hen frikjent. ' + at);
+    assert.ok(e.again / e.bads < 0.8 * mean * n / (150 * 12 * n), 'forrige bedrager trekkes for ofte. ' + at);
+    if (n <= 6) assert.ok(e.dry / (150 * n) < 0.05, 'noen er sivil hele kvelden. ' + at);
+    assert.equal(hits.length, n); for (const h of hits) assert.ok(Math.abs(h - mean) < mean * 0.15, 'ujevnt over tid. ' + at);
+    assert.equal(e.starts, 0, 'samme startspiller for tett. ' + at);
+  }
+});
+
+test('Blandet med tre eller fire veksler mellom Imposter og Mr. White', () => {
+  for (const n of [3, 4]) {
+    const { kinds } = evenings(n, { mode: 'blandet' }), all = kinds.imposter + kinds.mrwhite; assert.ok(kinds.imposter > all * 0.4 && kinds.mrwhite > all * 0.4, JSON.stringify(kinds));
+    assert.equal(rosterText({ ...DEFAULT_RULES }, n), `${n - 1} sivile · 1 Imposter eller Mr. White`); assert.equal(publicView(game({ n }).s, 0).counts, rosterText({ ...DEFAULT_RULES }, n));
+  }
+  assert.equal(rosterText({ ...DEFAULT_RULES }, 6), '4 sivile · 1 Imposter · 1 Mr. White');
+  // Bestemmer gruppen antallet selv, gjelder det. Uten ordpar må det bli Mr. White.
+  for (let i = 0; i < 40; i++) { assert.deepEqual(planGame({ ...DEFAULT_RULES, counts: { imposter: 0, mrwhite: 1 } }, 4, seeded(i)).counts, { imposter: 0, mrwhite: 1 }); assert.equal(planGame({ ...DEFAULT_RULES }, 4, seeded(i), { pairs: false }).counts.mrwhite, 1); }
+  // Med blind Imposter må de sivile få samme kort enten bedrageren er Imposter eller Mr. White.
+  const kort = r => { const s = game({ n: 4, rules: { blind: true }, roles: { olav: 'sivil', henrik: r, even: 'sivil', sara: 'sivil' } }).s; return cardFor(s, 'olav').label; };
+  assert.equal(kort('imposter'), kort('mrwhite'));
+});
+
+test('tullerunden teller ikke som rolle, men startspilleren huskes', () => {
+  const g = game({ joke: true, word: { category: 'x', each: ['a', 'b', 'c', 'd', 'e', 'f'] } }), past = remember([], g.s); assert.deepEqual(past[0].roles, {}); assert.equal(past[0].start, g.s.starter);
+  let p = []; for (let i = 0; i < 30; i++) p = remember(p, game({ seed: i }).s); assert.ok(p.length <= 8);
 });
