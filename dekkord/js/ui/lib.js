@@ -31,6 +31,8 @@ export function startNav() {
     if (nav.stack.length > 1) { nav.back(); if (nav.stack.length > 1) push(); }
   });
 }
+// Android-appen spør her når tilbakeknappen trykkes. Svaret er nei på forsiden, og da legges appen bort.
+globalThis.dekkordBack = () => { const c = nav.onBack.at(-1); if (c) c(); else if (nav.stack.length > 1) nav.back(); else return false; return true; };
 export const useNav = () => { const [, f] = useState(0); useEffect(() => { const g = () => f(n => n + 1); listeners.add(g); return () => listeners.delete(g); }, []); return nav.top; };
 export function useBack(fn, active = true) {
   const ref = useRef(fn); ref.current = fn;

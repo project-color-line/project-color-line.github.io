@@ -40,12 +40,15 @@ export async function drawShareCard({ quote, why, word, name }) {
 }
 
 // Rekkefølge: delingsmenyen, Claude sin egen nedlasting, vanlig nedlasting.
+// I Android-appen åpnes telefonens egen delemeny, der filen også kan lagres.
+const android = (name, blob) => new Promise(done => { const r = new FileReader(); r.onload = () => { globalThis.DekkordApp.save(name, blob.type || 'application/octet-stream', String(r.result).split(',')[1]); done(true); }; r.onerror = () => done(false); r.readAsDataURL(blob); });
 export async function shareImage(blob) {
   const file = new File([blob], 'dekkord-sitat.png', { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   saveFile('dekkord-sitat.png', blob);
 }
 export async function saveFile(name, blob) {
+  if (globalThis.DekkordApp) return android(name, blob);
   if (globalThis.claude?.use) {
     try { const d = await Promise.race([globalThis.claude.use('downloads'), new Promise(r => setTimeout(r, 2500, null))]); if (d) { await d.save({ filename: name, data: blob }); return true; } } catch { return false; }
     toast('Nedlasting er sperret her. Hold på bildet, eller bruk «Kopier».'); return false;

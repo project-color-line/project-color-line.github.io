@@ -19,6 +19,13 @@ Du trenger Node 20 eller nyere. Selve spillet har ingen avhengigheter å install
 
 Etter første åpning virker lokalspillet i flymodus.
 
+**Android-app:** `android/bygg.sh` lager en APK med hele lokalspillet inni. Appen ber ikke om nettilgang, og har derfor ikke «Spill på nett». Øverst i skriptet står det hva som må være installert. Nøkkelen den signeres med, skal ikke ligge i kodelageret. Ta vare på den, for telefonen godtar bare oppdateringer med samme nøkkel.
+
+## To måter å spille på
+
+- **Mobilen styrer:** Mobilen viser hvem som har turen, og går rundt når dere stemmer hemmelig.
+- **Enkel runde:** Mobilen deler bare ut kortene og blir liggende på bordet. Dere gir hint høyt, peker samtidig og trykker på den som fikk flest fingre.
+
 ## Spill på nett
 
 `npm start` starter også spillserveren. Mobiler på samme trådløse nett bruker adressen som står i terminalen. Verten lager et rom, og de andre skanner QR-koden eller skriver koden.
@@ -41,6 +48,7 @@ Skal dere spille fra hvert deres sted, må `server/server.js` kjøre på en mask
 
     npm test                     # regler, ord, simulerte partier og server
     npm run test:nettleser       # hele spillet i Chromium, krever Playwright
+    node tests/nettleser/android.mjs <utpakket APK>   # filen i Android-appen
 
 Nettlesertestene følger de 15 punktene i spesifikasjonen. De går på 320, 390 og 430 px, med lange navn, stor tekst, åpent tastatur og redusert bevegelse.
 
@@ -48,6 +56,7 @@ Nettlesertestene følger de 15 punktene i spesifikasjonen. De går på 320, 390 
 
 - Rom på nett ligger i serverens minne. Starter serveren på nytt, blir rommene borte.
 - Historikk, gjenger og egne ord ligger bare på enheten. De følger ikke med til en ny mobil. Egne ord kan eksporteres.
+- Testene kjører i Chromium på en datamaskin. Spillet er ikke prøvd på en ekte iPhone eller Android-telefon.
 - iPhone lar ikke nettsider vibrere.
 - Et skjermbilde eller en venn som titter over skulderen kan ingen app stoppe.
 - Ordene er 240 par i 30 kategorier. Med ett nivå valgt er det 60 par.
