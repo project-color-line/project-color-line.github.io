@@ -4,7 +4,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'n
 import { build } from 'esbuild';
 const root = new URL('..', import.meta.url).pathname, read = f => readFileSync(root + f);
 const walk = d => readdirSync(root + d).flatMap(f => statSync(`${root}${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : `${d}/${f}`);
-const files = ['index.html', 'manifest.webmanifest', ...['css', 'js', 'fonts', 'icons'].flatMap(walk)].filter(f => !/\.(txt|md)$/.test(f)).sort();
+const files = ['spill.html', 'manifest.webmanifest', ...['css', 'js', 'fonts', 'icons'].flatMap(walk)].filter(f => !/\.(txt|md)$/.test(f)).sort();
 const version = createHash('sha256').update(files.map(f => f + createHash('sha256').update(read(f)).digest('hex')).join()).digest('hex').slice(0, 12);
 writeFileSync(root + 'sw.js', read('sw.js').toString().replace(/const VERSION = .*;/, `const VERSION = '${version}';`).replace(/const FILES = \[[^\]]*\];/, `const FILES = ${JSON.stringify(files)};`));
 
@@ -12,7 +12,7 @@ const js = (await build({ entryPoints: [root + 'js/app.js'], bundle: true, minif
 let css = read('css/app.css').toString().replace(/url\(["']?\.\.\/(fonts\/[^"')]+)["']?\)/g, (_, f) => `url(data:font/woff2;base64,${read(f).toString('base64')})`);
 css = (await build({ stdin: { contents: css, loader: 'css' }, minify: true, write: false, target: 'es2022' })).outputFiles[0].text;
 const icon = `data:image/svg+xml,${encodeURIComponent(read('icons/ikon.svg').toString())}`;
-let page = read('index.html').toString()
+let page = read('spill.html').toString()
   .replace(/<!-- Adressen til[^\n]*\n<meta name="dekkord-server"[^\n]*\n/, '').replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/<link rel="apple-touch-icon"[^>]*>\n?/, '')
   .replace(/<link rel="icon"[^>]*>/, () => `<link rel="icon" href="${icon}">`).replace(/<link rel="(modulepreload|preload)"[^>]*>\n?/g, '')
   .replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${css}</style>`).replace(/<script type="module" src="[^"]*"><\/script>/, () => `<script type="module">${js.replace(/<\/script/gi, '<\\/script')}</script>`);

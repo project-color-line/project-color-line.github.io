@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILTIN, buildCatalog, checkItem, drawEach, drawWord, exportPacks, makeItem, pairId, parseImport, pool, reshuffle } from '../js/core/words.js';
-import { DEFAULT_RULES, rulesSummary, sanitizeRules } from '../js/core/rules.js';
+import { DEFAULT_RULES, MODES, ROLES, rulesSummary, sanitizeRules } from '../js/core/rules.js';
+import { existsSync, readFileSync } from 'node:fs';
 import { seeded } from '../js/core/rng.js';
 
 test('ordbanken har 30 kategorier og 240 unike par', () => {
@@ -69,4 +70,13 @@ test('tullerunden gir hver spiller et eget ord fra én valgt kategori', () => {
   const cat = buildCatalog();
   for (let i = 0; i < 400; i++) { const n = 3 + i % 18, r = drawEach(cat, i % 2 ? 'alle' : [cat[3].id], n, seeded(i)); assert.equal(r.each.length, n); assert.ok(r.each.every(Boolean)); if (n <= 16) assert.equal(new Set(r.each).size, n); if (i % 2 === 0) assert.equal(r.category, cat[3].name); }
   assert.equal(drawEach(cat, [], 5, seeded(1)).each.length, 5);
+});
+
+test('nettsiden stemmer med spillet', () => {
+  const root = new URL('..', import.meta.url), page = readFileSync(new URL('index.html', root), 'utf8'), has = t => assert.ok(page.includes(t), `mangler «${t}»`);
+  for (const m of MODES) has(`<dt>${m.name}</dt><dd>${m.line}</dd>`); for (const r of Object.values(ROLES)) has(`<h4>${r.name}</h4>`);
+  has(`${MODES.length} måter å spille på`); has(`${BUILTIN.reduce((n, p) => n + p.items.length, 0)} ordpar`); has(`${BUILTIN.length} kategorier`);
+  for (const [, a, b] of page.matchAll(/<td>([^<]+)<\/td><td class="alt">([^<]+)<\/td>/g)) assert.ok(BUILTIN.some(p => p.items.some(i => i.a === a && i.b === b)), `${a}/${b}`);
+  for (const [, f] of page.matchAll(/(?:src|href)="([^"#:]+)"/g)) assert.ok(existsSync(new URL(f, root)), `${f} finnes ikke`);
+  for (const [, id] of page.matchAll(/href="#([\w-]+)"/g)) assert.ok(id === 'top' || page.includes(`id="${id}"`), `#${id} finnes ikke`);
 });

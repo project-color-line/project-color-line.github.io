@@ -8,11 +8,11 @@ export const FIX = { roles: { Henrik: 'imposter', Even: 'mrwhite' }, word: { pai
 
 export async function startServer(port, env = {}) {
   const p = spawn(process.execPath, [new URL('../../server/server.js', import.meta.url).pathname], { env: { ...process.env, PORT: port, ...env }, stdio: ['ignore', 'pipe', 'inherit'] });
-  for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/index.html`)).ok) return { url: `http://127.0.0.1:${port}/`, stop: () => p.kill() }; } catch { await new Promise(r => setTimeout(r, 100)); } }
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/spill.html`)).ok) return { url: `http://127.0.0.1:${port}/`, stop: () => p.kill() }; } catch { await new Promise(r => setTimeout(r, 100)); } }
   throw new Error('Serveren startet ikke');
 }
 const player = (n, i) => ({ id: 'm' + n.toLowerCase(), name: n, color: i % 10, symbol: i % 12 });
-export async function open(browser, url, { w = 390, h = 844, scale = 1, fix = FIX, names = NAMES, rules = {}, settings = {}, store = {}, touch = true, media = {} } = {}) {
+export async function open(browser, url, { w = 390, h = 844, scale = 1, fix = FIX, names = NAMES, rules = {}, settings = {}, store = {}, touch = true, media = {}, site = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, hasTouch: touch, isMobile: touch, locale: 'nb-NO', ...media });
   const page = await ctx.newPage(); page.errors = []; page.setDefaultTimeout(6000);
   page.on('pageerror', e => page.errors.push(e.message)); page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/404/.test(m.text())) page.errors.push(m.text()); });
@@ -23,7 +23,7 @@ export async function open(browser, url, { w = 390, h = 844, scale = 1, fix = FI
     if (players.length) { put('seenHow', true); put('draft', { groupId: null, name: 'Gjengen', players, rules }); }
     put('settings', settings); for (const k in store) put(k, store[k]);
   }, { fix, players: names.map(player), rules, settings, store });
-  await page.goto(url); await page.locator('#app .screen').waitFor().catch(() => { throw new Error('Siden startet ikke: ' + page.errors.join(' | ')); }); await page.evaluate(() => document.fonts.ready);
+  await page.goto(url); await page.locator(site ? '#kort' : '#app .screen').waitFor().catch(() => { throw new Error('Siden startet ikke: ' + page.errors.join(' | ')); }); await page.evaluate(() => document.fonts.ready);
   page.btn = (name, opt = {}) => page.getByRole('button', { name, ...opt });
   page.tap = async (name, opt) => { await page.waitForFunction(() => !('laas' in document.documentElement.dataset)); await page.btn(name, opt).click(); };
   page.hold = async (fn, name = /^Hold for å se/) => {

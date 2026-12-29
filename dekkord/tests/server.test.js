@@ -121,6 +121,6 @@ test('skriftlige hint, navngitte stemmer, likt to ganger og serie', async t => {
 
 test('serveren gir ikke fra seg interne filer', async () => {
   for (const p of ['package.json', 'server/room.js', 'server/server.js', 'tests/hjelp.js', '../index.html', '%2e%2e/%2e%2e/etc/passwd', 'js/%2e%2e/package.json', '.git/config']) assert.equal((await fetch(base + p)).status === 200 && !p.startsWith('..'), false, p);
-  for (const p of ['', 'index.html', 'js/app.js', 'css/app.css', 'fonts/dm-sans.woff2']) assert.equal((await fetch(base + p)).status, 200, p);
+  for (const p of ['', 'spill.html', 'index.html', 'nettside/side.css', 'js/app.js', 'css/app.css', 'fonts/dm-sans.woff2']) assert.equal((await fetch(base + p)).status, 200, p);
   assert.equal((await fetch(base + 'api/rooms', { method: 'POST', body: '{' })).status, 400); assert.equal((await fetch(base + 'api/rooms', { method: 'POST', body: JSON.stringify({ name: 'x'.repeat(9000) }) })).status, 413);
 });

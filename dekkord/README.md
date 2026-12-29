@@ -30,9 +30,17 @@ Etter første åpning virker lokalspillet i flymodus.
 
 `npm start` starter også spillserveren. Mobiler på samme trådløse nett bruker adressen som står i terminalen. Verten lager et rom, og de andre skanner QR-koden eller skriver koden.
 
-Skal dere spille fra hvert deres sted, må `server/server.js` kjøre på en maskin med offentlig `https`-adresse. Serveren leser `PORT`. Bak en omvendt proxy setter du `TRUST_PROXY=1`. Ligger selve spillet et annet sted enn serveren, skriver du serveradressen i `<meta name="dekkord-server">` i `index.html`.
+Skal dere spille fra hvert deres sted, må `server/server.js` kjøre på en maskin med offentlig `https`-adresse. Serveren leser `PORT`. Bak en omvendt proxy setter du `TRUST_PROXY=1`. Ligger selve spillet et annet sted enn serveren, skriver du serveradressen i `<meta name="dekkord-server">` i `spill.html`.
 
 «Spill på nett» vises bare når spillet får svar fra en ekte server.
+
+## Nettsiden
+
+`index.html` er nettsiden om spillet, og `spill.html` er selve spillet. Spillserveren åpner spillet direkte. Uten nett viser begge adressene spillet.
+
+- Tekst og innhold står i `index.html`. Stil, prøvekort og bilder ligger i `nettside/`.
+- `last-ned/DEKKORD.apk` er Android-appen. Legg inn en ny fil der når du har bygget en ny versjon.
+- `node tools/delebilde.mjs` lager bildet som vises når noen deler lenken.
 
 ## Slik er det bygget
 

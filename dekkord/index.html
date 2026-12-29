@@ -2,26 +2,163 @@
 <html lang="nb">
 <head>
 <meta charset="utf-8">
-<title>DEKKORD</title>
-<meta name="description" content="Norsk bløffespill for 3 til 20 venner rundt én mobil. Alle får et hemmelig ord, men ikke alle får det samme.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<!-- Adressen til en DEKKORD-server når spillet ligger et annet sted. Tom betyr samme adresse. -->
-<meta name="dekkord-server" content="">
-<meta name="theme-color" content="#101019">
-<meta name="color-scheme" content="dark light">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>DEKKORD, norsk Imposter-spill på én mobil</title>
+<meta name="description" content="Bløffespill for 3 til 20 venner rundt én mobil. Alle får et hemmelig ord, men noen får et annet. Hvem bløffer best?">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#D3C6FF">
+<meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-title" content="DEKKORD">
-<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="nb_NO">
+<meta property="og:title" content="DEKKORD. Hvem bløffer best?">
+<meta property="og:description" content="Norsk Imposter-spill for 3 til 20 venner rundt én mobil.">
+<meta property="og:url" content="https://project-color-line.github.io/dekkord/">
+<meta property="og:image" content="https://project-color-line.github.io/dekkord/nettside/bilder/del.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/ikon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="css/app.css">
+<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="nettside/side.css">
 </head>
 <body>
-<div id="app"></div>
-<noscript><p style="padding:24px">DEKKORD trenger JavaScript for å virke.</p></noscript>
-<script type="module" src="js/app.js"></script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="r-sivil" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 20.500c0-4.500 3.500-6.500 7.500-6.500s7.500 2 7.500 6.500Z"/></symbol>
+  <symbol id="r-mrwhite" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/></symbol>
+  <symbol id="r-agent" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 3a4 4 0 0 0-4 4c0 4-5 3-5 8 0 3.500 2.500 6 5.500 6 2 0 3.500-1 3.500-3 0 2 1.500 3 3.500 3 3 0 5.500-2.500 5.500-6 0-5-5-4-5-8a4 4 0 0 0-4-4Z"/></symbol>
+  <symbol id="r-muldvarp" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M3 17c0-6 4-11 9-11s9 5 9 11c0 1.500-1 2-2.500 2h-13C4 19 3 18.500 3 17Z"/></symbol>
+  <symbol id="r-livvakt" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 2.500 20 5.500V12c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V5.500Z"/></symbol>
+  <symbol id="r-narr" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M3 7l5 4 4-7 4 7 5-4-2 11H5ZM5 19.500h14V22H5Z"/></symbol>
+  <symbol id="r-jeger" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 3.200a1.800 1.800 0 1 1 0 3.600 1.800 1.800 0 0 1 0-3.600Z"/></symbol>
+  <symbol id="r-imposter" viewBox="0 0 74 31"><path fill="currentColor" fill-rule="evenodd" d="M11 5H63a10.500 10.500 0 0 1 0 21H11a10.500 10.500 0 0 1 0-21ZM20 11.500l12 2.500-1 5-12-2.500ZM54 11.500 42 14l1 5 12-2.500Z"/></symbol>
+  <symbol id="maske" viewBox="0 0 74 31"><g transform="rotate(-9 37 15.500)"><rect x="1" y="5" width="72" height="21" rx="10.500" fill="currentColor"/><rect class="eye" x="18" y="12.400" width="14.500" height="6.400" rx="2.800" transform="rotate(14 25 15.600)"/><rect class="eye" x="41" y="12.400" width="14.500" height="6.400" rx="2.800" transform="rotate(-15 48 15.600)"/></g></symbol>
+  <symbol id="ringer" viewBox="0 0 119 158"><g fill="none" stroke="currentColor"><ellipse cx="20.2" cy="37.9" rx="60.7" ry="66.4"/><ellipse cx="20.2" cy="37.9" rx="64.7" ry="72.4"/><ellipse cx="20.2" cy="37.9" rx="68.7" ry="78.4"/><ellipse cx="20.2" cy="37.9" rx="72.7" ry="84.4"/><ellipse cx="20.2" cy="37.9" rx="76.7" ry="90.4"/><ellipse cx="20.2" cy="37.9" rx="80.7" ry="96.4"/><ellipse cx="20.2" cy="37.9" rx="84.7" ry="102.4"/><ellipse cx="20.2" cy="37.9" rx="88.7" ry="108.4"/><ellipse cx="20.2" cy="37.9" rx="92.7" ry="114.4"/><ellipse cx="101.2" cy="156.4" rx="61.9" ry="60"/><ellipse cx="101.2" cy="156.4" rx="64.9" ry="65"/><ellipse cx="101.2" cy="156.4" rx="67.9" ry="70"/><ellipse cx="101.2" cy="156.4" rx="70.9" ry="75"/><ellipse cx="101.2" cy="156.4" rx="73.9" ry="80"/><ellipse cx="101.2" cy="156.4" rx="76.9" ry="85"/><ellipse cx="101.2" cy="156.4" rx="79.9" ry="90"/><ellipse cx="101.2" cy="156.4" rx="82.9" ry="95"/><ellipse cx="101.2" cy="156.4" rx="85.9" ry="100"/></g></symbol>
+  <symbol id="stjerne" viewBox="-10 -10 20 20"><path fill="currentColor" d="M0-10 1.9-1.9 10 0 1.9 1.9 0 10-1.9 1.9-10 0-1.9-1.9Z"/></symbol>
+</svg>
+<a class="skip" href="#innhold">Hopp til innholdet</a>
+
+<header class="hero">
+  <svg class="rings" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#ringer"/></svg>
+  <nav class="top wrap" aria-label="Hovedmeny">
+    <a class="logo" href="#top"><svg aria-hidden="true"><use href="#maske"/></svg>DEKKORD</a>
+    <span class="links"><a href="#runden">Slik spiller dere</a><a href="#roller">Roller</a><a href="#moduser">Moduser</a><a href="#appen">Få appen</a></span>
+  </nav>
+  <div class="wrap first" id="innhold">
+    <div class="pitch">
+      <h1>Hvem bløffer best?</h1>
+      <p>DEKKORD er et norsk Imposter-spill for 3 til 20 venner. Dere trenger bare én mobil. Alle får et hemmelig ord, men noen får et annet.</p>
+      <p class="cta"><a class="btn" href="spill.html">Spill nå</a><a class="btn line" href="#appen">Få appen</a></p>
+    </div>
+    <div class="demo">
+      <p class="turn" id="tur">Gi mobilen til <b>Olav</b></p>
+      <div class="deck">
+        <span class="under" aria-hidden="true"></span>
+        <button type="button" id="kort" class="card" aria-describedby="hjelp" aria-pressed="false">
+          <span class="back"><svg class="lines" aria-hidden="true"><use href="#ringer"/></svg><svg class="s1" aria-hidden="true"><use href="#stjerne"/></svg><svg class="m" aria-hidden="true"><use href="#maske"/></svg><svg class="s2" aria-hidden="true"><use href="#stjerne"/></svg><span class="sr">Kortet til Olav</span></span>
+          <span class="front" id="forside" aria-live="polite"></span>
+        </button>
+      </div>
+      <p class="help" id="hjelp">Hold på kortet for å se det</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="runden" class="wrap">
+    <h2>Slik går en runde</h2>
+    <ol class="steps" tabindex="0" aria-label="En runde i fem steg">
+      <li><img src="nettside/bilder/gi.webp" width="640" height="1313" alt="Skjermen sier «Gi mobilen til Olav» og viser et lukket kort." loading="lazy" decoding="async"><h3>Send mobilen rundt</h3><p>Den som får mobilen, er den eneste som skal se på skjermen.</p></li>
+      <li><img src="nettside/bilder/kort.webp" width="640" height="1313" alt="Et åpent kort viser rollen Imposter og ordet Pannekake." loading="lazy" decoding="async"><h3>Se kortet ditt</h3><p>Hold fingeren på kortet for å se rollen og ordet. Slipp, så er det skjult igjen.</p></li>
+      <li><img src="nettside/bilder/hint.webp" width="640" height="1313" alt="Skjermen viser at det er Olavs tur til å si ett ord." loading="lazy" decoding="async"><h3>Gi ett hint</h3><p>Si ett ord som viser at du kjenner ordet, uten å røpe det.</p></li>
+      <li><img src="nettside/bilder/stemme.webp" width="640" height="1313" alt="Stemmeseddel med spørsmålet «Hvem mistenker du?»." loading="lazy" decoding="async"><h3>Stem hemmelig</h3><p>Diskuter hvem som bløffer. Så stemmer dere én og én.</p></li>
+      <li><img src="nettside/bilder/ut.webp" width="640" height="1313" alt="Skjermen viser at Henrik er ute og var Imposter." loading="lazy" decoding="async"><h3>Se hvem som ryker</h3><p>De sivile vinner når alle bedragerne er ute.</p></li>
+    </ol>
+    <p class="aside"><b>Vil dere legge mobilen fra dere?</b> Velg Enkel runde. Da deler mobilen bare ut kortene. Resten gjør dere rundt bordet: Dere gir hint høyt og peker på den dere mistenker.</p>
+  </section>
+
+  <section id="roller" class="wrap">
+    <h2>Hvem kan du bli?</h2>
+    <p class="lead">Rollen står stort på kortet ditt, med en kort forklaring. Dere bestemmer hvilke roller som er med.</p>
+    <div class="teams">
+      <h3>De sivile</h3>
+      <ul>
+        <li class="role sivil"><span class="badge"><svg aria-hidden="true"><use href="#r-sivil"/></svg></span><div><h4>Sivil</h4><p>Har samme ord som de fleste, og skal finne dem som bløffer.</p></div></li>
+      </ul>
+      <h3>Bedragerne</h3>
+      <ul>
+        <li class="role imposter"><span class="badge"><svg aria-hidden="true"><use href="#r-imposter"/></svg></span><div><h4>Imposter</h4><p>Får et ord som ligner, og later som det er det samme.</p></div></li>
+        <li class="role mrwhite"><span class="badge"><svg aria-hidden="true"><use href="#r-mrwhite"/></svg></span><div><h4>Mr. White</h4><p>Får ikke noe ord. Blir hen stemt ut, kan hen gjette ordet og vinne alene.</p></div></li>
+        <li class="role agent"><span class="badge"><svg aria-hidden="true"><use href="#r-agent"/></svg></span><div><h4>Dobbeltagent</h4><p>Vet begge ordene, og hjelper Imposteren i det skjulte.</p></div></li>
+        <li class="role muldvarp"><span class="badge"><svg aria-hidden="true"><use href="#r-muldvarp"/></svg></span><div><h4>Muldvarp</h4><p>Har samme ord som Imposteren, men vet ikke at hen er bedrager.</p></div></li>
+        <li class="role livvakt"><span class="badge"><svg aria-hidden="true"><use href="#r-livvakt"/></svg></span><div><h4>Livvakt</h4><p>Vet hvem Imposteren er, og skal hindre at hen blir stemt ut.</p></div></li>
+      </ul>
+      <h3>Spiller for seg selv</h3>
+      <ul>
+        <li class="role narr"><span class="badge"><svg aria-hidden="true"><use href="#r-narr"/></svg></span><div><h4>Narr</h4><p>Vinner alene hvis de andre stemmer hen ut.</p></div></li>
+        <li class="role jeger"><span class="badge"><svg aria-hidden="true"><use href="#r-jeger"/></svg></span><div><h4>Dusørjeger</h4><p>Har ett hemmelig mål, og vil ha akkurat den spilleren ut.</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="moduser" class="wrap">
+    <h2>13 måter å spille på</h2>
+    <p class="lead">Start med Blandet. Bytt modus når dere vil bli lurt på en ny måte.</p>
+    <dl class="modes">
+      <div><dt>Klassisk</dt><dd>Imposteren vet at hen har et annet ord.</dd></div>
+      <div><dt>Mr. White</dt><dd>Én spiller har ikke noe ord. Perfekt for tre eller fire.</dd></div>
+      <div><dt>Blandet</dt><dd>Imposter og Mr. White i samme parti.</dd></div>
+      <div><dt>Blind Imposter</dt><dd>Ingen vet om ordet sitt er det vanlige.</dd></div>
+      <div><dt>Egendefinert</dt><dd>Bestem alle rollene selv.</dd></div>
+      <div><dt>Kaos</dt><dd>Ingen vet hvor mange bedragere som er med.</dd></div>
+      <div><dt>Dobbeltagent</dt><dd>Agenten ser begge ordene og hjelper bedragerne.</dd></div>
+      <div><dt>Muldvarpen</dt><dd>To bedragere, men bare den ene vet det.</dd></div>
+      <div><dt>Narren</dt><dd>Narren vil bli stemt ut.</dd></div>
+      <div><dt>Livvakten</dt><dd>Livvakten passer på en Imposter.</dd></div>
+      <div><dt>Dusørjakt</dt><dd>Dusørjegeren er ute etter én bestemt spiller.</dd></div>
+      <div><dt>Duellen</dt><dd>Dusørjegeren mot Livvakten.</dd></div>
+      <div><dt>Alle er Mr. White</dt><dd>Dere vet at ingen har ord, og bløffer likevel.</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap words">
+    <div>
+      <h2>240 ordpar, og deres egne</h2>
+      <p>Velg blant 30 kategorier og fire nivåer. Jo vanskeligere nivå, jo mer ligner ordene på hverandre.</p>
+      <p>Legg til egne par med interne vitser, steder og folk dere kjenner.</p>
+    </div>
+    <table>
+        <caption class="sr">Ett eksempel fra hvert nivå</caption>
+        <thead class="sr"><tr><th scope="col">Nivå</th><th scope="col">De sivile</th><th scope="col">Imposteren</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Lett</th><td>Pizza</td><td class="alt">Taco</td></tr>
+          <tr><th scope="row">Normal</th><td>Vaffel</td><td class="alt">Pannekake</td></tr>
+          <tr><th scope="row">Vanskelig</th><td>Kvikk Lunsj</td><td class="alt">Smash</td></tr>
+          <tr><th scope="row">Ekstrem</th><td>Styrbord</td><td class="alt">Babord</td></tr>
+        </tbody>
+    </table>
+  </section>
+</main>
+
+<section id="appen" class="app">
+  <svg class="rings" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#ringer"/></svg>
+  <div class="wrap">
+    <h2>Få DEKKORD på mobilen</h2>
+    <p class="lead">Etterpå starter spillet som en vanlig app. Det virker også uten nett.</p>
+    <p class="cta" id="installer" hidden><button type="button" class="btn">Installer nå</button></p>
+    <div class="phones" id="telefoner">
+      <div data-os="ios"><h3>iPhone</h3><ol><li>Åpne denne siden i Safari.</li><li>Trykk på Del.</li><li>Velg «Legg til på Hjem-skjerm».</li></ol></div>
+      <div data-os="android"><h3>Android</h3><ol><li>Åpne denne siden i Chrome.</li><li>Trykk på de tre prikkene.</li><li>Velg «Installer app».</li></ol>
+        <p>Du kan også <a href="last-ned/DEKKORD.apk" download>laste ned appen som fil</a>. Telefonen spør da om du vil tillate installasjon fra nettleseren.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap">
+  <p>Ingen innlogging. Navn, historikk og egne ord blir på mobilen din.</p>
+  <p><a href="spill.html">Spill nå</a><a href="#top">Til toppen</a></p>
+</footer>
+<script type="module" src="nettside/side.js"></script>
 </body>
 </html>

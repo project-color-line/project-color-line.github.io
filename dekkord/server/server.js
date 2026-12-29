@@ -8,8 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Room, RoomError } from './room.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json; charset=utf-8' };
-const PUBLIC = /^(index\.html|sw\.js|manifest\.webmanifest|(css|js|fonts|icons)\/[\w./-]+)$/;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.apk': 'application/vnd.android.package-archive', '.png': 'image/png', '.webmanifest': 'application/manifest+json; charset=utf-8' };
+const PUBLIC = /^(index\.html|spill\.html|sw\.js|manifest\.webmanifest|(css|js|fonts|icons|nettside|last-ned)\/[\w./-]+)$/;
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
 const LETTERS = 'ABCDEFGHJKMNPQRTUVWXY346789';
 const secure = n => randomInt(n), rng = () => randomInt(2 ** 32) / 2 ** 32, hash = t => createHash('sha256').update(t).digest('hex');
@@ -79,7 +79,7 @@ export function createDekkord({ allowFixture = false, beat = 10000, tick = 1000,
         if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
         return await api(req, res, path.slice(4), ip);
       }
-      const file = path === '' || path === '.' ? 'index.html' : path;
+      const file = path === '' || path === '.' ? 'spill.html' : path === 'spill' ? 'spill.html' : path; // Serveradressen går rett til spillet.
       if (!['GET', 'HEAD'].includes(req.method) || !PUBLIC.test(file)) { res.writeHead(404); return res.end('Fant ikke siden.'); }
       const data = await readFile(join(ROOT, file));
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache', 'content-security-policy': CSP }); res.end(req.method === 'HEAD' ? undefined : data);

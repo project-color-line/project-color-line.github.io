@@ -3,7 +3,7 @@
   "short_name": "DEKKORD",
   "description": "Norsk Imposter-spill for vennegjenger. Virker uten nett.",
   "id": "./",
-  "start_url": "./",
+  "start_url": "spill.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
