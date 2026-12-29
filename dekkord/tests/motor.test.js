@@ -334,6 +334,12 @@ test('samme spiller blir ikke sittende med samme rolle parti etter parti', () =>
   }
 });
 
+test('den som får en spesialrolle igjen, får som regel en annen enn sist', () => {
+  for (const n of [3, 5, 8]) { let same = 0, all = 0;
+    for (let k = 0; k < 200; k++) { let past = []; const last = {}; for (let i = 0; i < 12; i++) { const { s } = game({ n, seed: 500000 + 1000 * n + 20 * k + i, forceStart: null, past }); past = remember(past, s); for (const [p, r] of Object.entries(s.roles)) if (r !== 'sivil') { if (last[p]) { all++; if (last[p] === r) same++; } last[p] = r; } } }
+    assert.ok(same / all < (n === 8 ? 0.5 : 0.42), `${n} spillere: ${(100 * same / all).toFixed(0)} % fikk den samme`); }
+});
+
 test('Blandet med tre eller fire veksler mellom Imposter og Mr. White', () => {
   for (const n of [3, 4]) {
     const { kinds } = evenings(n, { mode: 'blandet' }), all = kinds.imposter + kinds.mrwhite; assert.ok(kinds.imposter > all * 0.4 && kinds.mrwhite > all * 0.4, JSON.stringify(kinds));

@@ -153,8 +153,8 @@ export function shuffle(list, rng) {
 // Den som nettopp hadde en, trekkes sjeldnere, men er aldri helt trygg. To på rad er nok, så lenge andre kan ta den tredje.
 function chance(role, had) {
   const was = had.map(r => r !== 'sivil'); let w = 1;
-  if (was[0]) w *= was[1] ? 1e-6 : 0.7;
-  if (had[0] === role) w *= 0.85;
+  if (was[0]) w *= was[1] ? 1e-6 : 0.65;
+  if (had.find(r => r !== 'sivil') === role) w *= 0.45; // Helst en annen spesialrolle enn sist.
   const wait = was.indexOf(true); // Partier på rad som sivil.
   return w * (1 + (wait < 0 ? was.length : wait) / 2);
 }
