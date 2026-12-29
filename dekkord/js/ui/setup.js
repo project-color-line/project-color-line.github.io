@@ -1,4 +1,4 @@
-import { html, useState, useRef, useEffect, Button, IconButton, Screen, Sheet, Row, Toggle, Choice, Stepper, Tabs, cx, nav, toast, ask, buzz, joinNames, useBack } from './lib.js';
+import { html, useState, useRef, useEffect, Button, IconButton, Screen, Sheet, Row, Toggle, Choice, Stepper, Tabs, cx, nav, toast, ask, buzz, joinNames, useBack, useWide } from './lib.js';
 import { Icon, Avatar, COLORS, COLOR_NAMES, SYMBOLS, RoleIcon } from './art.js';
 import { db, set, patch, setRules, NAME_MAX, freeLook, saveGroup } from '../store.js';
 import { DISCUSS_TIMES, HINT_TIMES, MODES, ROLES, SERIES, SPECIAL, VOTE_TIMES, countsProblem, countsText, civCount, isBlind, modeById, resolveCounts, rulesSummary, secText, setupProblem, DEFAULT_RULES } from '../core/rules.js';
@@ -24,7 +24,7 @@ export function addNames(text) {
   return { added, error: errors[0] ?? null };
 }
 
-export function PlayersList({ inSetup }) {
+export function PlayersList() {
   const { players } = db.draft, [edit, setEdit] = useState(null), [drag, setDrag] = useState(null), box = useRef();
   const move = (id, to) => { const list = [...players], from = list.findIndex(p => p.id === id); if (to < 0 || to >= list.length || to === from) return; const [p] = list.splice(from, 1); list.splice(to, 0, p); patch('draft', { players: list }); buzz(6); };
   const onMove = e => {
@@ -105,12 +105,12 @@ export const packText = r => { const cat = catalog(); if (r.packs === 'alle') re
 export function RuleRows() {
   const r = db.draft.rules, m = modeById(r.mode);
   return html`<div class="panel">
-    <${Row} label="Modus" value=${m.name + (r.lightning ? ' + lyn' : '')} onClick=${() => nav.go('modus')} />
+    <${Row} label="Modus" value=${m.name + (r.lightning && !(r.simple && party.online == null) ? ' + lyn' : '')} onClick=${() => nav.go('modus')} />
     ${!m.joke && html`<${Row} label="Ordpakker" value=${packText(r)} onClick=${() => nav.go('pakker')} /><${Row} label="Nivå" value=${levelText(r.levels)} onClick=${() => nav.go('pakker', { level: true })} />`}
   </div>`;
 }
 export function RuleSummary({ n }) {
-  const r = db.draft.rules, m = modeById(r.mode), extra = rulesSummary(r).split(', ').slice(1).filter(x => !/^(nivå|alle nivåer|\d+ ordpakk|utvalgte)/.test(x));
+  const r = db.draft.rules, m = modeById(r.mode), extra = rulesSummary(r).split(', ').slice(1).filter(x => !/^(enkel runde|nivå|alle nivåer|\d+ ordpakk|utvalgte)/.test(x));
   const text = m.joke ? 'Alle er Mr. White' : countsText(resolveCounts(r, n), n);
   return html`${!setupProblem(r, n) && html`<p class="count">${text}</p>`}${extra.length > 0 && html`<p class="note" style="text-align:center;margin-top:5px">${extra.join(', ').replace(/^./, c => c.toUpperCase())}.</p>`}`;
 }
@@ -118,7 +118,7 @@ export function RuleSummary({ n }) {
 export function Setup({ start }) {
   const { draft } = db, n = draft.players.length, r = draft.rules;
   const problem = startProblem(r, n), [sheet, setSheet] = useState(start ? 'tomt' : null), series = activeSeries();
-  const w = wordStatus(r, n), joke = modeById(r.mode).joke;
+  const wide = useWide(), w = wordStatus(r, n), joke = modeById(r.mode).joke;
   const go = () => {
     if (problem) return problem.fix === 'spillere' ? nav.go('spillere') : nav.go(problem.fix);
     if (startLocal()?.empty) setSheet('tomt');
@@ -128,11 +128,12 @@ export function Setup({ start }) {
       <${Button} arrow onClick=${go}>${!problem ? 'Del ut kort' : problem.fix === 'pakker' ? 'Velg ordpakker' : problem.fix === 'spillere' ? 'Legg til spillere' : 'Endre roller'}<//>`}>
     <div>
       <div class="gang"><button type="button" onClick=${() => setSheet('gjenger')} aria-label=${`${draft.name}. Bytt gjeng`}><h2>${draft.name}</h2></button><button type="button" class="pill" onClick=${() => nav.go('spillere')}><span>${n} ${n === 1 ? 'spiller' : 'spillere'}</span></button></div>
-      <button type="button" class="faces" onClick=${() => nav.go('spillere')} aria-label="Endre spillere">${draft.players.map(p => html`<span class="face" key=${p.id}><${Avatar} p=${p} size="42" />${p.name}</span>`)}</button>
+      ${wide ? html`<div style="margin-top:18px"><${PlayersList} /><div style="height:14px" /><${AddPlayer} /></div>` : html`<button type="button" class="faces" onClick=${() => nav.go('spillere')} aria-label="Endre spillere">${draft.players.map(p => html`<span class="face" key=${p.id}><${Avatar} p=${p} size="42" />${p.name}</span>`)}</button>`}
     </div>
     <div>
       <h2 class="sec">Spillvalg</h2>
       <${RuleRows} />
+      <div class="panel" style="margin-top:12px"><${Choice} label="Etter at alle har sett kortet" sub=${r.simple ? 'Mobilen ligger på bordet. Dere gir hint høyt og peker på den dere mistenker.' : 'Mobilen viser hvem som har turen, og går rundt når dere stemmer hemmelig.'} value=${r.simple} options=${[[false, 'Mobilen styrer'], [true, 'Enkel runde']]} onChange=${v => setRules({ simple: v })} /></div>
       <${RuleSummary} n=${n} />
       ${!joke && !problem && html`<p class="note" style="text-align:center;margin-top:5px">${series ? `Parti ${series.games.length + 1} av ${series.length} i serien. ` : ''}${w.left ? `${w.left} ${w.needPair ? 'nye par' : 'nye ord'} igjen for ${draft.name}.` : 'Alle ordene i utvalget er spilt.'}</p>`}
       <div class="pair" style="margin-top:12px"><${Button} kind="text" onClick=${() => nav.go('valg')}>Flere valg<//><${Button} kind="text" onClick=${() => setSheet('sett')}>Regelsett<//></div>
@@ -174,7 +175,7 @@ export function Modes({ tab: t0 }) {
   const shown = Math.max(n, 6);
   const pick = m => { if (m.id !== r.mode) setRules({ mode: m.id, counts: null, blind: null }); buzz(8); };
   return html`<${Screen} title="Modus" foot=${html`<${Button} onClick=${() => { if (nav.stack.length > 1) nav.back(); }}>Bruk ${cur.name}<//>`}>
-    <div class="panel"><${Toggle} label="Lynrunde" sub="Fem sekunder per hint. Kan brukes sammen med alle modusene." on=${r.lightning} onChange=${v => setRules({ lightning: v })} /></div>
+    <div class="panel"><${Toggle} label="Lynrunde" sub=${r.simple && party.online == null ? 'Virker når mobilen styrer turen. Dere har valgt enkel runde.' : 'Fem sekunder per hint. Kan brukes sammen med alle modusene.'} disabled=${r.simple && party.online == null} on=${r.lightning && !(r.simple && party.online == null)} onChange=${v => setRules({ lightning: v })} /></div>
     <div style="height:14px" /><${Tabs} label="Type modus" value=${tab} onChange=${setTab} options=${[['vanlig', 'Klassikere'], ['spesial', 'Spesial']]} />
     <div class="modes" role="radiogroup" aria-label="Modus">${MODES.filter(m => m.tab === tab).map(m => {
       const on = m.id === r.mode, size = Math.max(shown, m.min), c = m.joke ? null : on ? resolveCounts(r, size) : resolveCounts({ ...r, mode: m.id, counts: null }, size), few = n > 0 && n < m.min;
@@ -219,24 +220,24 @@ export function Packs({ level }) {
 
 /* ---------- flere valg ---------- */
 export function Options() {
-  const r = db.draft.rules, m = modeById(r.mode), opt = (list, f = secText) => list.map(v => [v, f(v)]), online = party.online != null;
+  const r = db.draft.rules, m = modeById(r.mode), opt = (list, f = secText) => list.map(v => [v, f(v)]), online = party.online != null, simple = r.simple && !online;
   return html`<${Screen} title="Flere valg" foot=${html`<${Button} onClick=${() => nav.back()}>Ferdig<//>`}>
     <h2 class="sec" style="margin-top:4px">Kveld</h2>
     <div class="panel">
       <${Choice} label="Poeng" sub=${r.series ? 'Vinnerlaget får ett poeng hver. Den som vinner alene, får to.' : 'Fri kveld uten poeng.'} value=${r.series} options=${SERIES.map(v => [v, v ? `Serie på ${v}` : 'Fri kveld'])} onChange=${v => setRules({ series: v })} />
-      <${Toggle} label="Skjult tullerunde" sub=${r.series ? 'Et sted i serien kan alle få kort uten ord. Runden gir ingen poeng.' : 'Virker bare når dere spiller en serie.'} disabled=${!r.series} on=${r.joke && !!r.series} onChange=${v => setRules({ joke: v })} />
+      <${Toggle} label="Skjult tullerunde" sub=${r.series ? 'Et sted i serien er alle Imposter og får hvert sitt ord. Runden gir ingen poeng.' : 'Virker bare når dere spiller en serie.'} disabled=${!r.series} on=${r.joke && !!r.series} onChange=${v => setRules({ joke: v })} />
     </div>
     <h2 class="sec">Tid</h2>
     <div class="panel">
-      ${r.lightning ? html`<div class="row"><span class="lab">Hint<small>Lynrunde bruker fem sekunder.</small></span><b>5 sek</b></div>` : html`<${Choice} label="Tid per hint" sub="Når tiden er ute, går dere videre selv. Ingen ryker av klokken." value=${r.hintTime} options=${opt(HINT_TIMES)} onChange=${v => setRules({ hintTime: v })} />`}
+      ${simple ? null : r.lightning ? html`<div class="row"><span class="lab">Hint<small>Lynrunde bruker fem sekunder.</small></span><b>5 sek</b></div>` : html`<${Choice} label="Tid per hint" sub="Når tiden er ute, går dere videre selv. Ingen ryker av klokken." value=${r.hintTime} options=${opt(HINT_TIMES)} onChange=${v => setRules({ hintTime: v })} />`}
       <${Choice} label="Diskusjon" value=${r.discussTime} options=${opt(DISCUSS_TIMES)} onChange=${v => setRules({ discussTime: v })} />
-      <${Choice} label="Påminnelse ved stemming" sub="Klokken minner bare om tiden. Den stemmer aldri for noen." value=${r.voteTime} options=${opt(VOTE_TIMES)} onChange=${v => setRules({ voteTime: v })} />
+      ${!simple && html`<${Choice} label="Påminnelse ved stemming" sub="Klokken minner bare om tiden. Den stemmer aldri for noen." value=${r.voteTime} options=${opt(VOTE_TIMES)} onChange=${v => setRules({ voteTime: v })} />`}
     </div>
     <h2 class="sec">Tur og hint</h2>
     <div class="panel">
       <${Choice} label="Rekkefølge" value=${r.order} options=${[['bord', 'Rundt bordet'], ['tilfeldig', 'Tilfeldig']]} onChange=${v => setRules({ order: v })} />
       ${!m.joke && html`<${Toggle} label="Mr. White kan starte" sub=${r.whiteCanStart ? 'Alle kan bli trukket ut til å begynne.' : 'Den som begynner første runde, er aldri Mr. White. Det vet alle.'} on=${r.whiteCanStart} onChange=${v => setRules({ whiteCanStart: v })} />`}
-      ${!online && html`<${Toggle} label="Hintlogg" sub="Én noterer hvert hint. Dere ser hele listen i diskusjonen." on=${r.hintLog} onChange=${v => setRules({ hintLog: v })} />`}
+      ${!online && !simple && html`<${Toggle} label="Hintlogg" sub="Én noterer hvert hint. Dere ser hele listen i diskusjonen." on=${r.hintLog} onChange=${v => setRules({ hintLog: v })} />`}
     </div>
     <h2 class="sec">Hva dere får vite</h2>
     <div class="panel">
@@ -244,7 +245,7 @@ export function Options() {
       <${Toggle} label="Tips til Mr. White" sub="Mr. White ser kategorien på kortet sitt, for eksempel «Middag»." on=${r.whiteTip} onChange=${v => setRules({ whiteTip: v })} />
       ${m.blind === 'valg' && html`<${Toggle} label="Imposteren vet rollen sin" sub=${isBlind(r) ? 'Alle ser bare «Ditt ord».' : 'Kortet sier fra til Imposteren.'} on=${!isBlind(r)} onChange=${v => setRules({ blind: !v })} />`}
       <${Toggle} label="Vis rollen til den som ryker" sub=${r.revealRoles ? 'Ordet er fortsatt hemmelig.' : 'Dere får bare vite at spilleren er ute. Unntaket er Mr. White, som må få sin siste sjanse.'} on=${r.revealRoles} onChange=${v => setRules({ revealRoles: v })} />
-      <${Toggle} label="Vis stemmene med navn etterpå" sub=${r.namedVotes ? 'Alle får beskjed før utdeling. Resultatet viser hvem som stemte på hvem.' : 'Stemmene er anonyme og kan aldri åpnes senere.'} on=${r.namedVotes} onChange=${v => setRules({ namedVotes: v })} />
+      ${!simple && html`<${Toggle} label="Vis stemmene med navn etterpå" sub=${r.namedVotes ? 'Alle får beskjed før utdeling. Resultatet viser hvem som stemte på hvem.' : 'Stemmene er anonyme og kan aldri åpnes senere.'} on=${r.namedVotes} onChange=${v => setRules({ namedVotes: v })} />`}
       ${r.mode === 'kaos' && html`<${Toggle} label="Alle roller i Kaos" sub="Narren, Livvakten og Dusørjegeren kan også dukke opp." on=${r.chaosSpecial} onChange=${v => setRules({ chaosSpecial: v })} />`}
     </div>
   <//>`;

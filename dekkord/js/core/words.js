@@ -63,6 +63,17 @@ export function pool(catalog, { packs, levels, needPair = true }) {
 const pick = (arr, rng) => arr[Math.floor(rng() * arr.length)];
 
 // Trekker uten tilbakelegging. Kategori først, så nivå, så ord. Da får små pakker samme sjanse som store.
+// Tullerunden: alle er Imposter og får hvert sitt ord fra samme kategori. Ingen står igjen med tomt kort.
+export function drawEach(catalog, packs, n, rng) {
+  const words = p => [...new Map(p.items.filter(i => !i.off).flatMap(i => [i.a, i.b]).filter(Boolean).map(w => [norm(w), w])).values()];
+  const ids = new Set(packIds(catalog, packs)), all = catalog.filter(p => ids.has(p.id)).map(p => ({ name: p.name, list: words(p) }));
+  const most = Math.max(0, ...all.map(p => p.list.length)), fit = all.filter(p => p.list.length >= Math.min(n, most) && p.list.length > 1);
+  if (!fit.length) return drawEach(catalog.filter(p => p.builtin), 'alle', n, rng);
+  const p = pick(fit, rng), bag = [...p.list], out = [];
+  while (out.length < n) { if (!bag.length) bag.push(...p.list); out.push(bag.splice(Math.floor(rng() * bag.length), 1)[0]); }
+  return { category: p.name, each: out };
+}
+
 export function drawWord(items, used, rng, needPair = true) {
   const free = items.filter(i => !used.includes(i.id));
   if (!free.length) return null;

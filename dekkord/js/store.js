@@ -13,7 +13,7 @@ export const STARTER_SETS = [
 const fresh = () => ({
   settings: { ...DEFAULT_SETTINGS }, seenHow: false,
   groups: [], sets: STARTER_SETS, draft: { groupId: null, name: 'Gjengen', players: [], rules: { ...DEFAULT_RULES } },
-  custom: [], edits: {}, used: {}, history: [], series: null, live: null, last: {}, net: null,
+  custom: [], edits: {}, used: {}, history: [], series: null, live: null, last: {}, net: null, myName: '',
 });
 
 export let persistent = true;

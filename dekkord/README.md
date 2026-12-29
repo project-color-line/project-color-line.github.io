@@ -1,0 +1,57 @@
+# DEKKORD Premium
+
+Norsk Imposter-spill for 3 til 20 venner. Mobilen går rundt, alle får et hemmelig ord, og noen får et litt annet ord eller ikke noe ord i det hele tatt. Alt er åpent fra start.
+
+## Spill på én mobil
+
+Lokalspillet trenger ikke server eller innlogging. Det må bare åpnes fra en nettadresse, ikke ved å dobbeltklikke på filen:
+
+    npm start            # åpne http://localhost:8080
+
+Du trenger Node 20 eller nyere. Selve spillet har ingen avhengigheter å installere.
+
+`dist/dekkord.html` er hele lokalspillet i én fil. Den kan åpnes direkte.
+
+**På hjemskjermen:** Åpne spillet fra en adresse som starter med `https`.
+
+- iPhone: Safari, «Del», «Legg til på Hjem-skjerm».
+- Android: Chrome, menyen med tre prikker, «Installer app».
+
+Etter første åpning virker lokalspillet i flymodus.
+
+## Spill på nett
+
+`npm start` starter også spillserveren. Mobiler på samme trådløse nett bruker adressen som står i terminalen. Verten lager et rom, og de andre skanner QR-koden eller skriver koden.
+
+Skal dere spille fra hvert deres sted, må `server/server.js` kjøre på en maskin med offentlig `https`-adresse. Serveren leser `PORT`. Bak en omvendt proxy setter du `TRUST_PROXY=1`. Ligger selve spillet et annet sted enn serveren, skriver du serveradressen i `<meta name="dekkord-server">` i `index.html`.
+
+«Spill på nett» vises bare når spillet får svar fra en ekte server.
+
+## Slik er det bygget
+
+| Del | Innhold |
+| --- | --- |
+| `js/core/` | Regler, ord, serier og historikk. Ingen skjermkode. Brukes av både mobilen og serveren. |
+| `js/ui/` | Skjermene. |
+| `js/store.js` | Lagring på enheten. |
+| `js/net.js`, `server/` | Nettspill. Serveren trekker roller og ord, og sender hver spiller bare sitt eget kort. |
+| `sw.js` | Bruk uten nett. Kjør `npm run build` etter endringer, slik at mobilene henter ny versjon. |
+
+## Tester
+
+    npm test                     # regler, ord, simulerte partier og server
+    npm run test:nettleser       # hele spillet i Chromium, krever Playwright
+
+Nettlesertestene følger de 15 punktene i spesifikasjonen. De går på 320, 390 og 430 px, med lange navn, stor tekst, åpent tastatur og redusert bevegelse.
+
+## Begrensninger
+
+- Rom på nett ligger i serverens minne. Starter serveren på nytt, blir rommene borte.
+- Historikk, gjenger og egne ord ligger bare på enheten. De følger ikke med til en ny mobil. Egne ord kan eksporteres.
+- iPhone lar ikke nettsider vibrere.
+- Et skjermbilde eller en venn som titter over skulderen kan ingen app stoppe.
+- Ordene er 240 par i 30 kategorier. Med ett nivå valgt er det 60 par.
+
+## Lisenser
+
+Skriftene Space Grotesk, DM Sans, DM Mono og Atkinson Hyperlegible Next har SIL Open Font License 1.1. Preact (MIT), htm (Apache 2.0) og uqr (MIT) ligger i `js/vendor/`. Lisenstekstene ligger i `lisenser/`.

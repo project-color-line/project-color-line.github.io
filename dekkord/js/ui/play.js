@@ -1,5 +1,5 @@
 // Spillskjermene. De samme delene brukes på én mobil og på nett.
-import { html, useState, useEffect, useRef, useLayoutEffect, Button, IconButton, Sheet, cx, nav, ask, buzz, sound, useNow, useWakeLock, useBack, clockText, joinNames, lockTaps, genitive } from './lib.js';
+import { html, plain, useState, useEffect, useRef, useLayoutEffect, Button, IconButton, Sheet, cx, nav, ask, buzz, sound, useNow, useWakeLock, useBack, clockText, joinNames, lockTaps, genitive } from './lib.js';
 import { Icon, Avatar, CardBack, Mark, Star, RoleIcon } from './art.js';
 import { RoleChip } from './setup.js';
 import { db, patch, set } from '../store.js';
@@ -83,7 +83,7 @@ export function SecretCard({ name, getCard, seen, onOpen, onClose, foot, below }
   } : {};
   const open = st === 'open';
   return html`<div class="mid" style="flex:1">
-      <h1 class=${open || seen ? 'big' : 'huge'}>${name}</h1>
+      <h1 class=${[...name].length > 12 ? 'long' : open || seen ? 'big' : 'huge'}>${name}</h1>
       <div class="cardspot"><div class=${cx('flip', st === 'press' && 'press')} ...${hold}>${open ? html`<${CardFace} card=${getCard()} />` : html`<${CardBack} />`}</div></div>
       <p class=${open ? '' : 'note'} style="min-height:1.5em;font-size:1rem">${open ? html`<b>${mode === 'hold' ? 'Slipp for å skjule' : 'Kortet skjules snart av seg selv'}</b>` : below}</p>
     </div>
@@ -111,7 +111,7 @@ export function GuessForm({ onLock }) {
     <div class="stack gap cardfoot"><${Button} icon="lock" onClick=${lock}>Lås svaret<//><${Button} kind="line" onClick=${() => setCheck(false)}>Endre<//></div>`;
   return html`<form class="mid" style="flex:1" onSubmit=${e => { e.preventDefault(); document.activeElement?.blur(); if (t) setCheck(true); }}>
       <label class="big" style="font-family:var(--display);font-weight:700;color:var(--head);line-height:1.15" for="gjett">Hva var ordet til de sivile?</label>
-      <input id="gjett" name="svar-${Math.floor(performance.timeOrigin)}" class="field" style="text-align:center;font:700 1.5rem/1.2 var(--word)" value=${text} maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck=${false} data-lpignore="true" enterkeyhint="done" onInput=${e => setText(e.target.value)} />
+      <input id="gjett" name="svar-${Math.floor(performance.timeOrigin)}" class="field" style="text-align:center;font:700 1.5rem/1.2 var(--word)" value=${text} maxlength="60" autocomplete="off" ref=${plain} autocapitalize="off" spellcheck=${false} data-lpignore="true" enterkeyhint="done" onInput=${e => setText(e.target.value)} />
       <p>Store og små bokstaver er det samme.</p>
       <button type="submit" class="btn main" disabled=${!t}><span>Se over svaret</span></button></form>`;
 }
@@ -162,7 +162,7 @@ function Deal({ s, menu }) {
   return html`<${Stage} left=${s.step.open ? 'Privat kort' : 'Utdeling'} right=${`${i} av ${n}`} menu=${!s.step.open && menu} bars=${html`<${Bars} n=${n} on=${i} />`}>
     <p class="sub" style=${{ visibility: s.step.open ? 'hidden' : 'visible', marginBottom: '-4px' }}>${seen ? 'Kortet tilhører' : 'Gi mobilen til'}</p>
     <${SecretCard} name=${p.name} getCard=${() => cardFor(s, pid)} seen=${seen} onOpen=${() => play('open', { pid })} onClose=${() => play('close')}
-      below=${s.rules.namedVotes ? html`Bare ${p.name} skal se kortet. Stemmene vises med navn etter partiet.` : `Bare ${p.name} skal se kortet.`}
+      below=${s.rules.namedVotes && !s.rules.simple ? html`Bare ${p.name} skal se kortet. Stemmene vises med navn etter partiet.` : `Bare ${p.name} skal se kortet.`}
       foot=${html`<${Button} arrow onClick=${() => play('confirm', { pid })}>Skjul og gå videre<//>`} />
   <//>`;
 }
@@ -170,6 +170,9 @@ function Deal({ s, menu }) {
 function Hint({ s, menu }) {
   const pid = hintTurn(s), p = player(s, pid), i = s.step.i, n = s.order.length, next = s.order[i + 1], [text, setText] = useState('');
   const clock = localClock(s.timer), lastRound = s.votes.at(-1), t = clean(text), warn = t ? hintProblem(t, s.hints.map(h => h.text)) : null;
+  if (!s.step.ready && s.rules.simple) return html`<${Stage} left=${`Runde ${s.round}`} right=${`${n} spillere`} menu=${menu} foot=${html`<${Button} arrow onClick=${() => play('talk')}>Alle har gitt hint<//>`}>
+    <div class="mid"><p class="sub">${s.round === 1 ? 'Legg mobilen på bordet' : 'Ny runde, nye hint'}</p><${Avatar} p=${p} size="104" /><h1 class="big">${p.name} begynner</h1><p>Si ett ord hver, i denne rekkefølgen.${s.rules.category === 'offentlig' ? html` Kategorien er <b>${s.words.category}</b>.` : ''}</p>
+      <div class="crowd">${s.order.map(id => html`<span class="face" key=${id}><${Avatar} p=${player(s, id)} size="44" />${player(s, id).name}</span>`)}</div><p class="note">${countsLine(s)}.</p></div><//>`;
   if (!s.step.ready) return html`<${Stage} left=${`Runde ${s.round}`} right=${`${n} spillere`} menu=${menu} foot=${html`<${Button} arrow onClick=${() => play('begin')}>Start runden<//>`}>
     <div class="mid"><h1 class="big">${s.round === 1 ? 'Legg mobilen midt på bordet' : 'Ny runde, nye hint'}</h1><p class="sub"><b>${p.name}</b> begynner.${s.rules.category === 'offentlig' ? html` Kategorien er <b>${s.words.category}</b>.` : ''}</p>
       <div class="crowd" style="margin-top:8px">${s.order.map((id, k) => html`<span class="face" key=${id}><${Avatar} p=${player(s, id)} size=${k ? 44 : 58} />${player(s, id).name}</span>`)}</div>
@@ -179,7 +182,7 @@ function Hint({ s, menu }) {
       ${clock ? html`<${Button} kind="text" onClick=${() => play(clock.paused ? 'resume' : 'pause')}>${clock.paused ? 'Fortsett klokken' : 'Sett på pause'}<//>` : i > 0 && html`<${Button} kind="quiet" icon="undo" onClick=${() => play('back')}>Tilbake til ${player(s, s.order[i - 1]).name}<//>`}`}>
     <div class="mid"><div><h1 class="big">Din tur, ${p.name}</h1><p class="sub" style="margin-top:6px">Si ett ord.</p></div>
       <${Timer} clock=${clock} idle=${html`<${Avatar} p=${p} size="116" />`} />
-      ${s.rules.hintLog && html`<div style="width:100%"><input id="hintord" class="field" style="text-align:center" value=${text} maxlength="60" placeholder="Noter hintet" aria-label=${`Hintet til ${p.name}`} autocomplete="off" autocorrect="off" spellcheck=${false} enterkeyhint="done" onInput=${e => setText(e.target.value)} onKeyDown=${e => e.key === 'Enter' && e.target.blur()} />${warn && html`<p class="err" style="margin-top:6px">${HINT_PROBLEMS[warn]}</p>`}</div>`}
+      ${s.rules.hintLog && html`<div style="width:100%"><input id="hintord" class="field" style="text-align:center" value=${text} maxlength="60" placeholder="Noter hintet" aria-label=${`Hintet til ${p.name}`} autocomplete="off" ref=${plain} spellcheck=${false} enterkeyhint="done" onInput=${e => setText(e.target.value)} onKeyDown=${e => e.key === 'Enter' && e.target.blur()} />${warn && html`<p class="err" style="margin-top:6px">${HINT_PROBLEMS[warn]}</p>`}</div>`}
       <p>${next ? html`Neste spiller er ${player(s, next).name}` : 'Siste hint i runden'}${s.rules.category === 'offentlig' ? html`<br /><span class="note">Kategori: ${s.words.category}</span>` : ''}</p></div><//>`;
 }
 
@@ -189,17 +192,25 @@ function Discuss({ s, menu }) {
       ${clock && html`<div class="pair"><${Button} kind="line" onClick=${() => play('more')}>+30 sek<//><${Button} kind="line" disabled=${over} onClick=${() => play(clock.paused ? 'resume' : 'pause')}>${clock.paused ? 'Fortsett' : 'Pause'}<//></div>`}`}>
     <div class="mid"><h1 class="big">Hvem bløffer?</h1>
       ${clock && html`<${Timer} clock=${clock} />`}
-      ${over && html`<p class="lead"><b>Gi mobilen til ${first.name}, som stemmer først.</b></p>`}
+      ${over && html`<p class="lead"><b>${s.rules.simple ? 'Gjør dere klare til å peke.' : `Gi mobilen til ${first.name}, som stemmer først.`}</b></p>`}
       ${!over && html`<p class="starter">${starterFor(s.id + s.round)}</p>`}
       <${Crowd} players=${s.players.filter(p => s.active.includes(p.id))} active=${s.active} size="44" />
-      ${s.rules.hintLog && hints.length > 0 && html`<div style="width:100%"><h2 class="sec">Alle hintene</h2><${HintList} hints=${hints} players=${s.players} /></div>`}</div><//>`;
+      ${hints.length > 0 && html`<div style="width:100%"><h2 class="sec">Alle hintene</h2><${HintList} hints=${hints} players=${s.players} /></div>`}</div><//>`;
 }
 
 // Nøytral overlevering. Hverken roller eller tidligere valg finnes på skjermen.
 export const Handover = ({ left, right, p, note, button, onGo, menu, bars }) => html`<${Stage} left=${left} right=${right} menu=${menu} bars=${bars} foot=${html`<${Button} arrow onClick=${onGo}>${button}<//>`}>
   <div class="mid"><p class="sub">Gi mobilen til</p><h1 class="huge">${p.name}</h1><div class="cardspot low"><div class="flip"><${CardBack} tone="b" /></div></div><p>${note}</p></div><//>`;
 
+// Enkel runde: alle peker samtidig, og én trykker på den som fikk flest fingre.
+function Point({ s, menu }) {
+  const st = s.step, [on, setOn] = useState([]), flip = id => { setOn(on.includes(id) ? on.filter(x => x !== id) : [...on, id]); buzz(8); };
+  return html`<${Stage} left=${st.ballot === 2 ? 'Omvalg' : 'Avstemning'} right=${`Runde ${s.round}`} menu=${menu} foot=${html`<p class="note" style="text-align:center">Ble det likt, velger dere alle som fikk flest.</p><${Button} arrow disabled=${!on.length} onClick=${() => { if (play('point', { targets: on })) sound('avslor'); }}>${!on.length ? 'Velg en spiller' : on.length === 1 ? `Stem ut ${player(s, on[0]).name}` : 'Det ble likt'}<//>`}>
+    <div style="width:100%;text-align:left;margin-bottom:18px"><h1 style="font-size:1.75rem">Tell til tre og pek</h1><p style="margin-top:6px">Hvem fikk flest fingre?</p></div>
+    <div class="picks" role="group" aria-label="Kandidater" style="width:100%">${st.candidates.map(id => player(s, id)).map(p => html`<button type="button" class="pick" role="checkbox" aria-checked=${on.includes(p.id) ? 'true' : 'false'} key=${p.id} onClick=${() => flip(p.id)}><${Avatar} p=${p} size="38" /><b style="text-align:left">${p.name}</b><span class="tick"><${Icon} n="check" size="15" /></span></button>`)}</div><//>`;
+}
 function Vote({ s, menu }) {
+  if (s.step.point) return html`<${Point} s=${s} menu=${menu} />`;
   const st = s.step, pid = voteTurn(s), p = player(s, pid), n = s.active.length, bars = html`<${Bars} n=${n} on=${st.voted.length + 1} />`;
   const cands = st.candidates.filter(c => c !== pid).map(c => player(s, c));
   if (!st.open) return html`<${Handover} left=${st.ballot === 2 ? 'Omvalg' : 'Hemmelig stemme'} right=${`${st.voted.length + 1} av ${n}`} p=${p} menu=${menu} bars=${bars} note=${st.ballot === 2 ? `Bare ${joinNames(st.candidates.map(c => player(s, c).name))} står på listen nå.` : `Bare ${p.name} skal se stemmeseddelen.`} button=${`Jeg er ${p.name}`} onGo=${() => play('open', { pid })} />`;

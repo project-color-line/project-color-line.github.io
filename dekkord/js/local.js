@@ -2,7 +2,7 @@
 import { db, set, patch, saveGroup } from './store.js';
 import { act, createGame, GameError, planGame } from './core/game.js';
 import { modeById, needsPair, resolveCounts, setupProblem } from './core/rules.js';
-import { buildCatalog, drawWord, packIds, pool, reshuffle } from './core/words.js';
+import { buildCatalog, drawEach, drawWord, packIds, pool, reshuffle } from './core/words.js';
 import { addRecord, countGame, jokeIsNext, makeRecord, newSeries, seriesDone } from './core/evening.js';
 import { newId, random } from './core/rng.js';
 import { lockTaps, nav, sound, toast, buzz } from './ui/lib.js';
@@ -53,7 +53,7 @@ export function startLocal({ mix = false } = {}) {
   let used = usedWords();
   if (mix) { used = reshuffle(items, used); set('used', { ...db.used, [g.id]: used }); }
   // Tullerunden trenger bare et kategorinavn, og bruker ikke opp noe ord.
-  let word = plan.joke ? drawWord(items.length ? items : pool(catalog(), { packs: 'alle', levels: ['lett', 'normal'] }), [], random) : drawWord(items, used, random, plan.needPair);
+  let word = plan.each ? drawEach(catalog(), rules.packs, players.length, random) : plan.joke ? drawWord(pool(catalog(), { packs: 'alle', levels: ['lett', 'normal'] }), [], random) : drawWord(items, used, random, plan.needPair);
   if (!word) return { empty: true };
 
   const fx = fixture(), byName = n => players.find(p => p.name === n)?.id;

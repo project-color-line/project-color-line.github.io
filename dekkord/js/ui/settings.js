@@ -29,7 +29,7 @@ export function Settings() {
     <div class="stack gap" style="margin-top:10px"><${Button} kind="line" onClick=${() => nav.go('regler')}>Slik spiller dere<//><${Button} kind="line" onClick=${() => setGs(true)}>Gjenger<//>
       <${Button} kind="quiet" icon="trash" onClick=${async () => { if (await ask({ title: 'Slette alt?', text: 'Gjenger, egne ord, regelsett, historikk og innstillinger forsvinner fra denne enheten.', yes: 'Slett alt', danger: true })) { nav.root('hjem'); wipe(); toast('Alt er slettet.'); } }}>Slett alt på denne enheten<//></div>
     ${!persistent && html`<div class="warn" style="margin-top:12px"><${Icon} n="warn" /><span>Lagring er sperret her. Spillet virker, men gjenger og historikk forsvinner når du lukker siden.</span></div>`}
-    <p class="note" style="text-align:center;margin-top:18px">DEKKORD Premium 1.0. Alt lagres bare på denne enheten.</p>
+    <p class="note" style="text-align:center;margin-top:18px">DEKKORD Premium 1.0.${!persistent ? '' : ' Alt lagres bare på denne enheten.'}</p>
     ${gs && html`<${Groups} onClose=${() => setGs(false)} />`}
   <//>`;
 }

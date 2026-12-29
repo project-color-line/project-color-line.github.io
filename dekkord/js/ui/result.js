@@ -12,6 +12,7 @@ import { drawShareCard, saveFile, shareImage } from './share.js';
 const who = (r, id) => r.players.find(p => p.id === id);
 export function headline(r) {
   const n = who(r, r.pids[0])?.name;
+  if (r.winner === 'tull' && r.each) return ['Alle var Imposter', 'Dere hadde hvert sitt ord. Runden gir ingen poeng.'];
   if (r.winner === 'tull') return ['Ingen hadde et ord', 'Alle var Mr. White. Runden gir ingen poeng.'];
   if (r.winner === 'solo' && r.solo === 'narr') return [`${n} lurte alle`, 'Narren ville bli stemt ut og vant alene.'];
   if (r.winner === 'solo') return [`${n} tok alle på senga`, 'Mr. White gjettet riktig og vant alene.'];
@@ -22,28 +23,29 @@ export function headline(r) {
 export function Words({ r, still }) {
   if (!r.civ) return html`<div class="words one"><div class="rcard"><${CardBack} /><div><${Mark} size="48" color="var(--r-mrwhite)" eyes="var(--flate)" /><b>Tullerunde</b></div></div></div>`;
   const card = (label, word, role) => html`<div class="rcard">${!still && html`<${CardBack} />`}<div><${Mark} size="46" color=${`var(--r-${role})`} eyes="var(--flate)" /><span class="mono" style=${{ color: `var(--r-${role})` }}>${label}</span><div class="cq"><div class="word" style=${{ '--ws': wordSize(word, 1.7, 0.95) }}>${word}</div></div></div></div>`;
-  return html`<div class=${cx('words', !r.alt && 'one')}>${card(r.alt ? 'Sivile' : 'Ordet', r.civ, 'sivil')}${r.alt && card('Imposter', r.alt, 'imposter')}</div>`;
+  return html`<div class=${cx('words', !r.alt && 'one', r.alt && Math.max(...[r.civ, r.alt].flatMap(w => w.split(/[\s-]+/)).map(w => w.length)) > 13 && 'tall')}>${card(r.alt ? 'Sivile' : 'Ordet', r.civ, 'sivil')}${r.alt && card('Imposter', r.alt, 'imposter')}</div>`;
 }
 
-export function Result({ id, rec, actions, fresh }) {
-  const r = rec ?? db.history.find(h => h.id === id), [more, setMore] = useState(false);
+export function Result({ id, rec, actions, fresh, net }) {
+  const r = db.history.find(h => h.id === (id ?? rec?.id)) ?? rec, [more, setMore] = useState(false);
   if (!r) return html`<${Screen} title="Resultat"><p>Partiet er slettet.</p><//>`;
-  const [h, why] = headline(r), good = r.guesses.find(g => g.right), series = !rec && r.seriesId && db.series?.id === r.seriesId ? db.series : null;
+  const [h, why] = headline(r), good = r.guesses.find(g => g.right), series = !net && r.seriesId && db.series?.id === r.seriesId ? db.series : null;
   const done = series && seriesDone(series), bounty = r.bounty.map(b => who(r, b));
   const again = () => { const p = startLocal(); if (p) nav.root('oppsett', { start: p.empty }); };
-  return html`<div class="screen play"><header class="top"><span class="mono">Resultat</span><div class="right"><span class="mono">${series ? `Parti ${series.games.length} av ${series.length}` : `Runde ${r.rounds}`}</span><${IconButton} n="x" label="Til forsiden" cls="edge" onClick=${() => nav.root('hjem')} /></div></header>
+  return html`<div class="screen play"><header class="top"><span class="mono">Resultat</span><div class="right"><span class="mono">${series ? `Parti ${series.games.length} av ${series.length}` : net?.series ? `Parti ${net.series.played} av ${net.series.length}` : `Runde ${r.rounds}`}</span><${IconButton} n="x" label=${net ? 'Forlat rommet' : 'Til forsiden'} cls="edge" onClick=${net ? net.leave : () => nav.root('hjem')} /></div></header>
     <main class="scroll"><div class="mid">
       <h1 class="big" style="position:relative">${h}</h1><p>${why}</p>
-      <${Words} r=${r} still=${!fresh} />
+      ${r.each ? html`<div class="table">${r.players.map(p => html`<div class="tline" key=${p.id}><${Avatar} p=${p} size="34" /><b>${p.name}</b><span style="font-family:var(--word);font-weight:700;color:var(--r-imposter);text-align:right;overflow-wrap:anywhere">${r.each[p.id]}</span></div>`)}</div>` : html`<${Words} r=${r} still=${!fresh} />`}
       ${good && html`<div><span class="mono">${genitive(who(r, good.pid).name)} svar</span><br /><span class="guess" style="color:var(--r-sivil)">${good.text}<${Icon} n="check" size="22" /></span></div>`}
       ${bounty.length > 0 && html`<p><b>${joinNames(bounty.map(p => p.name))}</b> fikk dusøren og vinner også.</p>`}
       ${r.quote && html`<${Quote} r=${r} onEdit=${() => setMore(true)} />`}
       ${series && html`<${Table} rows=${standings(series, r.players)} max=${done ? 20 : 3} />`}
-      <${Button} kind="text" onClick=${() => setMore(true)}>${r.joke ? 'Vis stemmetall' : 'Vis roller og stemmetall'}<//>
+      ${net?.series && html`<${Table} rows=${net.series.rows} max=${net.series.done ? 20 : 3} />`}
+      <${Button} kind="text" onClick=${() => setMore(true)}>${r.joke ? 'Vis detaljer' : r.votes[0]?.pointed ? 'Vis roller' : 'Vis roller og stemmetall'}<//>
     </div></main>
     <footer class="foot">${actions ?? html`${done ? html`<${Button} arrow onClick=${() => nav.go('karing')}>Se hvem som vant serien<//>` : html`<${Button} arrow onClick=${again}>${series ? 'Neste parti' : 'Spill igjen'}<//>`}
       <${Button} kind="quiet" onClick=${() => nav.root('oppsett')}>Endre oppsett<//>`}</footer>
-    ${more && html`<${Sheet} title="Slik gikk det" onClose=${() => setMore(false)}><${Details} r=${r} editable=${!rec} /><//>`}
+    ${more && html`<${Sheet} title="Slik gikk det" onClose=${() => setMore(false)}><${Details} r=${r} editable=${db.history.includes(r)} /><//>`}
   </div>`;
 }
 const Quote = ({ r, onEdit }) => html`<button type="button" class="quote" onClick=${onEdit}><span class="note">Kveldens sitat</span><q>${r.quote.text}</q>${r.quote.why && html`<span>${r.quote.why}</span>`}</button>`;
@@ -56,8 +58,8 @@ export function Details({ r, editable }) {
     ${!r.joke && html`<h3 class="sec">Roller</h3><div class="table">${r.players.map(p => html`<div class="tline" key=${p.id}><${Avatar} p=${p} size="36" /><b>${p.name}<small>${outAt(p.id)}</small></b><${RoleChip} role=${p.role} /></div>`)}</div>`}
     ${r.guesses.length > 0 && html`<h3 class="sec">Siste sjanse</h3><div class="table">${r.guesses.map(g => html`<div class="tline"><b>${who(r, g.pid).name}<small>${g.right ? 'Riktig' : 'Feil'}</small></b><span style="font-family:var(--word);font-weight:700;color:var(--head)">${g.text}</span></div>`)}</div>`}
     <h3 class="sec">Stemmer</h3>
-    <div class="stack gap-l">${r.votes.map(v => { const max = Math.max(...Object.values(v.tally)); return html`<div><p class="note" style="margin-bottom:7px">Runde ${v.round}${v.ballot === 2 ? ', omvalg' : ''}</p><div class="table">${Object.entries(v.tally).sort((a, b) => b[1] - a[1]).map(([id, n]) => html`<div class="tline"><b>${who(r, id).name}${v.named && html`<small>Fra ${joinNames(v.named.filter(x => x.to === id).map(x => who(r, x.from).name))}</small>`}</b><span class="meter" aria-hidden="true"><i style=${{ width: `${n / max * 100}%` }} /></span><b style="flex:none">${n}</b></div>`)}</div></div>`; })}</div>
-    ${r.votes.length > 0 && !r.votes[0].named && html`<p class="note" style="margin-top:9px">Stemmene var anonyme. Bare antallet er lagret.</p>`}
+    <div class="stack gap-l">${r.votes.map(v => { if (v.pointed) return html`<p>Runde ${v.round}${v.ballot === 2 ? ', omvalg' : ''}: Dere pekte på <b>${joinNames(v.pointed.map(id => who(r, id).name))}</b>.</p>`; const max = Math.max(...Object.values(v.tally)); return html`<div><p class="note" style="margin-bottom:7px">Runde ${v.round}${v.ballot === 2 ? ', omvalg' : ''}</p><div class="table">${Object.entries(v.tally).sort((a, b) => b[1] - a[1]).map(([id, n]) => html`<div class="tline"><b>${who(r, id).name}${v.named && html`<small>Fra ${joinNames(v.named.filter(x => x.to === id).map(x => who(r, x.from).name))}</small>`}</b><span class="meter" aria-hidden="true"><i style=${{ width: `${n / max * 100}%` }} /></span><b style="flex:none">${n}</b></div>`)}</div></div>`; })}</div>
+    ${r.votes.length > 0 && !r.votes[0].named && !r.votes[0].pointed && html`<p class="note" style="margin-top:9px">Stemmene var anonyme. Bare antallet er lagret.</p>`}
     <h3 class="sec">Kveldens sitat</h3>
     ${r.hints.length > 0 && html`<p style="margin-bottom:10px">Trykk på hintet dere vil huske.</p><${HintList} hints=${r.hints} players=${r.players} onPick=${editable ? h => setQ({ text: h.text, pid: h.pid, why: '' }) : null} />`}
     ${editable && html`<div style="height:12px" /><${Button} kind="line" icon="quote" onClick=${() => setQ(r.quote ?? { text: '', pid: null, why: '' })}>${r.quote ? 'Endre sitatet' : 'Skriv et sitat'}<//>`}

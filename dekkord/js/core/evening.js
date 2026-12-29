@@ -30,8 +30,8 @@ export function makeRecord(game, { groupId, seriesId = null }) {
   return {
     id: game.id, at: game.endedAt, groupId, seriesId,
     mode: r.mode, modeName: modeById(r.mode).name, lightning: r.lightning, joke: r.joke,
-    players: game.players.map(p => ({ ...p, role: r.joke ? 'mrwhite' : r.roles[p.id], won: (r.points[p.id] ?? 0) > 0, points: seriesId ? (r.points[p.id] ?? 0) : 0 })),
-    civ: r.civ, alt: r.alt, category: r.category, winner: r.winner, solo: r.role ?? null, pids: r.pids, bounty: r.bounty,
+    players: game.players.map(p => ({ ...p, role: r.roles[p.id], won: (r.points[p.id] ?? 0) > 0, points: seriesId ? (r.points[p.id] ?? 0) : 0 })),
+    pairId: game.words.pairId, civ: r.civ, alt: r.alt, each: r.each, category: r.category, winner: r.winner, solo: r.role ?? null, pids: r.pids, bounty: r.bounty,
     out: r.out, rounds: r.rounds, ms: r.ms, votes: r.votes, hints: r.hints, guesses: r.guesses, quote: null,
   };
 }

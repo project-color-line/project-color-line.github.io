@@ -4,6 +4,8 @@ import { db, subscribe } from '../store.js';
 export { html, render, h, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback };
 
 export const useStore = () => { const [, f] = useState(0); useEffect(() => subscribe(() => f(n => n + 1)), []); return db; };
+// Slår av autokorrektur. Som egenskap ville «off» blitt lest som sann, så dette må settes som attributt.
+export const plain = e => e?.setAttribute('autocorrect', 'off');
 export const cx = (...a) => a.filter(Boolean).join(' ');
 
 /* ---------- navigasjon ---------- */
@@ -49,7 +51,8 @@ export function lockTaps(ms = 320) {
   lockTimer = setTimeout(() => delete document.documentElement.dataset.laas, ms);
 }
 if (typeof document !== 'undefined') for (const t of ['pointerdown', 'click', 'keydown']) document.addEventListener(t, e => {
-  if (performance.now() < lockUntil && !e.target.matches?.('input,textarea')) { e.stopPropagation(); e.preventDefault(); }
+  // Enter i et tekstfelt sender skjemaet via et klikk uten peker. Det er aldri et feiltrykk.
+  if (performance.now() < lockUntil && !e.target.matches?.('input,textarea') && !(t === 'click' && e.detail === 0 && document.activeElement?.matches('input'))) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 
 /* ---------- lyd og vibrasjon ---------- */
@@ -78,6 +81,11 @@ export function useNow(active, every = 200) {
   const [, f] = useState(0);
   useEffect(() => { if (!active) return; const id = setInterval(() => f(n => n + 1), every); return () => clearInterval(id); }, [active, every]);
   return Date.now();
+}
+export function useWide() {
+  const q = matchMedia('(min-width: 820px)'), [on, set] = useState(q.matches);
+  useEffect(() => { const f = () => set(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, []);
+  return on;
 }
 export function useWakeLock(on) {
   useEffect(() => {

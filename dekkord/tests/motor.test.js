@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { game, people, BLANDET, TWO_WHITE, WORD } from './hjelp.js';
 import { act, cardFor, dealTurn, hintTurn, planGame, pointsFor, publicView, resultOf, shelve, stepKey, timeLeft, voteTurn } from '../js/core/game.js';
-import { assignRoles, badCount, chaosCounts, civCount, countsProblem, countsText, DEFAULT_RULES, resolveCounts, setupProblem } from '../js/core/rules.js';
+import { assignRoles, badCount, isBad, chaosCounts, civCount, countsProblem, countsText, DEFAULT_RULES, resolveCounts, setupProblem } from '../js/core/rules.js';
 import { addRecord, champions, countGame, jokeIsNext, makeRecord, newSeries, playerStats, seriesDone, standings } from '../js/core/evening.js';
 import { seeded } from '../js/core/rng.js';
 
@@ -138,14 +138,16 @@ test('09 anonym stemme: ett kryss per spiller, ingen spor av hvem som stemte hva
   assert.ok(!JSON.stringify(publicView(game({ roles: BLANDET, rules: { namedVotes: true } }).toVote().s, 0)).includes('"from"'));
 });
 
-test('11 tullerunden: samme kort, ingen fasit, siste gjetning eller poeng', () => {
-  const g = game({ joke: true, rules: { category: 'offentlig', whiteTip: true } });
-  const normal = cardFor(game({ roles: BLANDET, rules: { category: 'offentlig', whiteTip: true } }).s, 'even');
-  for (const p of g.s.active) assert.deepEqual(cardFor(g.s, p), normal);
-  assert.equal(publicView(g.s, 0).counts, '4 sivile · 1 Imposter · 1 Mr. White');
-  g.toVote().out('even');
-  assert.deepEqual([g.s.phase, g.s.result.winner, g.s.out.length, pointsFor(g.s)], ['resultat', 'tull', 0, {}]);
-  assert.equal(resultOf(g.s).civ, null);
+test('11 tullerunden: alle er Imposter med hvert sitt ord, uten fasit eller poeng', () => {
+  const each = ['Lilje', 'Rose', 'Tulipan', 'Løvetann', 'Bregne', 'Mose'];
+  for (const mode of ['blandet', 'klassisk', 'mrwhite', 'kaos']) {
+    const g = game({ joke: true, rules: { mode, category: 'offentlig', whiteTip: true }, word: { category: 'Blomster og planter', each } }), cards = g.s.players.map(p => cardFor(g.s, p.id));
+    assert.deepEqual(cards.map(c => c.word), each, 'alle har et ord'); assert.ok(cards.every(c => c.kind === 'ord' && c.role === cards[0].role && c.note === cards[0].note)); assert.ok(!cards.some(c => c.kind === 'tomt'));
+    g.toVote(); assert.equal(publicView(g.s, 0).category, 'Blomster og planter'); assert.ok(!JSON.stringify(publicView(g.s, 0)).includes('Løvetann')); g.out('even');
+    assert.deepEqual([g.s.phase, g.s.result.winner, g.s.out.length, pointsFor(g.s), Object.values(resultOf(g.s).each)], ['resultat', 'tull', 0, {}, each]);
+  }
+  const t = game({ rules: { mode: 'tull' }, word: WORD }); assert.ok(t.s.players.every(p => cardFor(t.s, p.id).kind === 'tomt')); // Bare når dere selv velger modusen «Alle er Mr. White».
+  const g = game({ joke: true, word: { category: 'x', each } }).toVote().out('even');
   const s = newSeries({ id: 's', length: 3, joke: true, rng: seeded(3) });
   assert.equal(countGame({ ...s, games: Array(s.jokeAfter).fill(0).map((_, i) => 'a' + i) }, g.s).games.length, s.jokeAfter, 'teller ikke mot serielengden');
 });
@@ -268,4 +270,23 @@ test('skriftlige hint: tomt, flere ord og gjentakelser avvises, men aldri treff 
   g.do('next', { text: 'påske' }); rejects(() => g.do('next', { text: 'PÅSKE' }), 'gjentatt');
   g.do('next', { text: 'Lilje' }); g.do('next', { skip: true });
   assert.deepEqual(g.s.hints.map(h => h.text), ['påske', 'Lilje']);
+});
+
+test('i Kaos blir aldri alle Imposter eller Mr. White, og det er alltid flest sivile', () => {
+  for (let n = 3; n <= 20; n++) for (let i = 0; i < 400; i++) {
+    const g = game({ n, seed: n * 1000 + i, rules: { mode: 'kaos', chaosSpecial: i % 2 === 0 } }), roles = Object.values(g.s.roles), bad = roles.filter(isBad).length;
+    assert.ok(bad >= 1 && roles.length - bad > bad, `${n} spillere: ${roles}`);
+    assert.ok(new Set(Object.keys(g.s.roles).map(p => cardFor(g.s, p).word ?? cardFor(g.s, p).title)).size > 1, 'ikke alle kan ha samme kort');
+  }
+});
+
+test('enkel runde: peking, likt og siste sjanse uten at mobilen går rundt', () => {
+  const g = game({ roles: BLANDET, rules: { simple: true, discussTime: 60, voteTime: 20, namedVotes: true } }).deal();
+  assert.equal(g.s.phase, 'hint'); assert.equal(g.s.timer, null); g.do('talk'); assert.equal(g.s.phase, 'diskusjon'); assert.equal(g.s.timer.total, 60000);
+  g.do('vote'); assert.throws(() => g.do('cast', { pid: 'olav', target: 'even' })); assert.throws(() => g.do('point', { targets: [] })); assert.throws(() => g.do('point', { targets: ['olav', 'ukjent'] }));
+  g.do('point', { targets: ['olav', 'even'] }); assert.equal(g.s.phase, 'forsvar'); g.do('next'); g.do('next'); assert.deepEqual(g.s.step.candidates, ['olav', 'even']); assert.throws(() => g.do('point', { targets: ['sara'] }));
+  g.do('point', { targets: ['olav', 'even'] }); assert.deepEqual([g.s.phase, g.s.round, g.s.active.length], ['hint', 2, 6]);
+  g.do('talk'); g.do('vote'); g.do('point', { targets: ['even'] }); assert.equal(g.s.phase, 'sistesjanse'); g.do('guess', { pid: 'even', text: 'x' }); g.do('next'); g.do('talk'); g.do('vote'); g.do('point', { targets: ['henrik'] }); g.do('next');
+  assert.equal(g.s.result.winner, 'sivile'); assert.deepEqual(g.s.votes.map(v => v.pointed), [['olav', 'even'], ['olav', 'even'], ['even'], ['henrik']]);
+  const h = game({ roles: BLANDET }).toVote(); h.do('vote'); assert.throws(() => h.do('point', { targets: ['even'] })); assert.throws(() => game({ roles: BLANDET }).deal().do('talk'));
 });

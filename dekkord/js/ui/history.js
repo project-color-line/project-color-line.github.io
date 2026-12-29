@@ -10,7 +10,7 @@ const day = t => new Intl.DateTimeFormat('nb', { weekday: 'long', day: 'numeric'
 export function History() {
   const { history, groups, draft } = db, ids = [...new Set(history.map(h => h.groupId))];
   const [g, setG] = useState(ids.includes(draft.groupId) ? draft.groupId : ids[0]), [tab, setTab] = useState('partier'), [pick, setPick] = useState(null);
-  const cur = ids.includes(g) ? g : ids[0], list = history.filter(h => h.groupId === cur), name = id => groups.find(x => x.id === id)?.name ?? 'Slettet gjeng';
+  const cur = ids.includes(g) ? g : ids[0], list = history.filter(h => h.groupId === cur), name = id => id === 'nett' ? 'Spilt på nett' : groups.find(x => x.id === id)?.name ?? 'Slettet gjeng';
   if (!history.length) return html`<${Screen} title="Historikk"><${Empty} title="Ingen partier ennå" text="Når dere har spilt ferdig et parti, finner dere resultatet, stemmetallene og statistikken her."><${Button} onClick=${() => nav.root(draft.players.length >= 3 ? 'oppsett' : 'spillere')}>Spill et parti<//><//><//>`;
   const del = async () => { if (await ask({ title: `Slette historikken til ${name(cur)}?`, text: `${list.length} ${list.length === 1 ? 'parti' : 'partier'} og statistikken forsvinner. Gjengen og ordene blir værende.`, yes: 'Slett historikken', danger: true })) { set('history', db.history.filter(h => h.groupId !== cur)); if (db.series?.groupId === cur) set('series', null); toast('Historikken er slettet.'); } };
   const stats = playerStats(list), days = [...new Set(list.map(h => day(h.at)))], best = pick && stats.find(s => s.id === pick);

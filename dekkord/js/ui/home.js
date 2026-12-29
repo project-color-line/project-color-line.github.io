@@ -46,7 +46,7 @@ export function Premium() {
     ['Statistikk', 'Seire, roller og gjetninger for hver vennegjeng.', 'clock', () => nav.go('historikk')],
   ];
   return html`<${Screen} title="Premium">
-    <p class="lead">Dette er din egen fullversjon. Alt er åpent for alle som spiller, og ingenting må kjøpes.</p>
+    <p class="lead">Dette er din egen fullversjon. Alt er åpent for alle som spiller.</p>
     <div class="premium-list">${items.map(([t, s, i, go]) => html`<button type="button" class="pick" onClick=${go}><${Icon} n=${i} /><b>${t}<small>${s}</small></b><${Icon} n="chev" size="18" /></button>`)}</div>
     <h2 class="sec">Dette er også med</h2>
     <p>Lagrede vennegjenger og regelsett, serier på 3, 5 og 7 partier, hintlogg, Kveldens sitat og spill uten nett.</p>

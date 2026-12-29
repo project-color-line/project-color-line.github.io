@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILTIN, buildCatalog, checkItem, drawWord, exportPacks, makeItem, pairId, parseImport, pool, reshuffle } from '../js/core/words.js';
+import { BUILTIN, buildCatalog, checkItem, drawEach, drawWord, exportPacks, makeItem, pairId, parseImport, pool, reshuffle } from '../js/core/words.js';
 import { DEFAULT_RULES, rulesSummary, sanitizeRules } from '../js/core/rules.js';
 import { seeded } from '../js/core/rng.js';
 
@@ -63,4 +63,10 @@ test('regelsett beskrives på én linje og ugyldige verdier ryddes', () => {
   assert.equal(rulesSummary({ ...DEFAULT_RULES, mode: 'kaos', lightning: true, series: 5 }), 'Kaos, lynrunde, serie på 5');
   const r = sanitizeRules({ mode: 'hack', hintTime: 9999, levels: ['ekstrem', 'lett', 'x'], counts: { imposter: 99, x: 3 }, blind: 'ja' });
   assert.deepEqual([r.mode, r.hintTime, r.levels, r.counts.imposter, r.blind], ['blandet', 0, ['lett', 'ekstrem'], 9, null]);
+});
+
+test('tullerunden gir hver spiller et eget ord fra én valgt kategori', () => {
+  const cat = buildCatalog();
+  for (let i = 0; i < 400; i++) { const n = 3 + i % 18, r = drawEach(cat, i % 2 ? 'alle' : [cat[3].id], n, seeded(i)); assert.equal(r.each.length, n); assert.ok(r.each.every(Boolean)); if (n <= 16) assert.equal(new Set(r.each).size, n); if (i % 2 === 0) assert.equal(r.category, cat[3].name); }
+  assert.equal(drawEach(cat, [], 5, seeded(1)).each.length, 5);
 });

@@ -56,7 +56,7 @@ export const MODES = [
   { id: 'duell', name: 'Duellen', tab: 'spesial', min: 6, line: 'Dusørjegeren mot Livvakten.',
     how: 'Begge vet hvem Imposteren er. Jegeren vil ha hen ut. Livvakten vil redde hen.',
     auto: n => ({ imposter: 1, livvakt: 1, jeger: 1 }), edit: [], blind: 'valg', blindDefault: false },
-  { id: 'tull', name: 'Alle er Mr. White', tab: 'spesial', min: 3, line: 'En tullerunde der ingen har ord.',
+  { id: 'tull', name: 'Alle er Mr. White', tab: 'spesial', min: 3, line: 'Dere vet at ingen har ord, og bløffer likevel.',
     how: 'Alle får beskjed om at de er Mr. White. Etter én hintrunde og én avstemning kommer sannheten. Ingen poeng.',
     auto: n => ({ mrwhite: n }), edit: [], blind: false, joke: true },
 ];
@@ -66,7 +66,7 @@ export const DEFAULT_RULES = {
   mode: 'blandet', counts: null, lightning: false, blind: null,
   order: 'bord', category: 'hemmelig', whiteTip: false,
   hintTime: 0, discussTime: 60, voteTime: 0,
-  revealRoles: true, whiteCanStart: true, namedVotes: false, hintLog: false,
+  simple: false, revealRoles: true, whiteCanStart: true, namedVotes: false, hintLog: false,
   joke: false, chaosSpecial: false, series: 0,
   packs: 'alle', levels: ['normal'],
 };
@@ -161,20 +161,21 @@ export const secText = s => s ? sec(s) : 'Av';
 // Én linje om hva et regelsett endrer.
 export function rulesSummary(r, packCount) {
   const d = DEFAULT_RULES, out = [modeById(r.mode).name];
-  if (r.lightning) out.push('lynrunde');
+  if (r.simple) out.push('enkel runde');
+  else if (r.lightning) out.push('lynrunde');
   else if (r.hintTime) out.push(`${r.hintTime} sek per hint`);
   if (r.series) out.push(`serie på ${r.series}`);
   if (r.packs !== 'alle') out.push(packCount != null ? `${packCount} ${packCount === 1 ? 'ordpakke' : 'ordpakker'}` : 'utvalgte ordpakker');
   if (String(r.levels) !== String(d.levels)) out.push(r.levels.length === 4 ? 'alle nivåer' : 'nivå ' + r.levels.map(l => ({ lett: 'lett', normal: 'normal', vanskelig: 'vanskelig', ekstrem: 'ekstrem' }[l])).join(' og '));
   if (r.discussTime !== d.discussTime) out.push(r.discussTime ? `${sec(r.discussTime)} diskusjon` : 'fri diskusjon');
-  if (r.voteTime) out.push(`${r.voteTime} sek per stemme`);
+  if (r.voteTime && !r.simple) out.push(`${r.voteTime} sek per stemme`);
   if (r.order !== d.order) out.push('tilfeldig rekkefølge');
   if (r.category !== d.category) out.push('åpen kategori');
   if (r.whiteTip) out.push('tips til Mr. White');
   if (!r.revealRoles) out.push('skjulte roller');
   if (!r.whiteCanStart) out.push('Mr. White starter ikke');
-  if (r.namedVotes) out.push('stemmer med navn');
-  if (r.hintLog) out.push('hintlogg');
+  if (r.namedVotes && !r.simple) out.push('stemmer med navn');
+  if (r.hintLog && !r.simple) out.push('hintlogg');
   if (r.joke) out.push('mulig tullerunde');
   if (r.chaosSpecial && r.mode === 'kaos') out.push('alle roller i Kaos');
   return out.join(', ');
@@ -187,7 +188,7 @@ export function sanitizeRules(raw = {}) {
   oneOf('mode', MODES.map(m => m.id));
   oneOf('order', ['bord', 'tilfeldig']); oneOf('category', ['hemmelig', 'offentlig']);
   oneOf('hintTime', HINT_TIMES); oneOf('discussTime', DISCUSS_TIMES); oneOf('voteTime', VOTE_TIMES); oneOf('series', SERIES);
-  for (const k of ['lightning', 'whiteTip', 'revealRoles', 'whiteCanStart', 'namedVotes', 'hintLog', 'joke', 'chaosSpecial']) if (typeof raw[k] === 'boolean') r[k] = raw[k];
+  for (const k of ['simple', 'lightning', 'whiteTip', 'revealRoles', 'whiteCanStart', 'namedVotes', 'hintLog', 'joke', 'chaosSpecial']) if (typeof raw[k] === 'boolean') r[k] = raw[k];
   if (typeof raw.blind === 'boolean') r.blind = raw.blind;
   if (raw.counts && typeof raw.counts === 'object') r.counts = Object.fromEntries(SPECIAL.map(k => [k, Math.max(0, Math.min(9, Math.floor(Number(raw.counts[k]) || 0)))]));
   if (Array.isArray(raw.packs)) r.packs = raw.packs.filter(p => typeof p === 'string').slice(0, 500);

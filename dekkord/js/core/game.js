@@ -21,7 +21,8 @@ const resumeTimer = (t, now) => t && t.endsAt == null ? { ...t, endsAt: now + t.
 export function planGame(rules, n, rng, { joke = false } = {}) {
   const problem = setupProblem(rules, n);
   if (problem) fail('oppsett', problem);
-  if (joke || modeById(rules.mode).joke) return { joke: true, counts: { mrwhite: n }, needPair: false };
+  if (modeById(rules.mode).joke) return { joke: true, counts: { mrwhite: n }, needPair: false };
+  if (joke) return { joke: true, each: true, counts: { imposter: n }, needPair: false };
   const counts = resolveCounts(rules, n) ?? chaosCounts(n, rng, { special: rules.chaosSpecial });
   return { joke: false, counts, needPair: needsPair(counts) };
 }
@@ -30,13 +31,13 @@ export function createGame({ id, players, rules, plan, word, rng, now, prevStart
   const ids = players.map(p => p.id);
   if (new Set(ids).size !== ids.length) fail('oppsett', 'To spillere har samme ID.');
   const { joke, counts, needPair } = plan;
-  if (!joke && !word) fail('ord', 'Det finnes ikke noe ord å dele ut.');
+  if ((!joke && !word) || (plan.each && word?.each?.length !== ids.length)) fail('ord', 'Det finnes ikke noe ord å dele ut.');
   const roles = forceRoles ?? assignRoles(ids, counts, rng);
   const s = {
     v: 1, id, device, written, players: players.map(({ id, name, color, symbol }) => ({ id, name, color, symbol })),
     rules, joke, counts, roles,
-    // Tullerunden har ikke noe ord, men beholder en kategori slik at skjermene ser ut som i et vanlig parti.
-    words: joke ? { pairId: null, category: word?.category ?? null, civ: null, alt: null, ok: [] }
+    // Tullerunden har ingen fasit, men beholder en kategori slik at skjermene ser ut som i et vanlig parti.
+    words: joke ? { pairId: null, category: word?.category ?? null, civ: null, alt: null, ok: [], ...(plan.each ? { each: Object.fromEntries(ids.map((p, i) => [p, word.each[i]])) } : {}) }
       : { pairId: word.pairId, category: word.category, civ: word.civ, alt: needPair ? word.alt : null, ok: word.ok ?? [] },
     protects: {}, targets: {}, bounty: [],
     round: 1, active: ids, out: [], starter: null, order: [],
@@ -89,7 +90,7 @@ export const stepKey = s => `${s.id}/${s.round}/${s.phase}/${s.n}`;
 const go = (s, phase, step, seconds, now) => { s.phase = phase; s.step = step; s.n++; s.timer = newTimer(seconds, now); };
 // På delt mobil venter klokken til mobilen ligger på bordet og noen trykker «Start runden».
 const startHints = (s, now) => go(s, 'hint', { i: 0, ready: s.device !== 'en' }, s.device === 'en' ? 0 : hintSeconds(s.rules), now);
-const startBallot = (s, ballot, candidates, now) => go(s, 'avstemning', { ballot, candidates, tally: {}, voted: [], named: [], open: false }, s.device === 'en' ? 0 : s.rules.voteTime, now);
+const startBallot = (s, ballot, candidates, now) => go(s, 'avstemning', { ballot, candidates, tally: {}, voted: [], named: [], open: false, ...(s.rules.simple ? { point: true } : {}) }, s.device === 'en' ? 0 : s.rules.voteTime, now);
 
 function finish(s, result, now) {
   s.result = { ...result, bounty: s.bounty.map(b => b.hunter) };
@@ -119,6 +120,14 @@ function closeBallot(s, now) {
   const max = Math.max(...Object.values(tally));
   const top = candidates.filter(p => tally[p] === max);
   go(s, 'opptelling', { ballot, top, shown: false }, 0, now);
+}
+
+// Felles for hemmelig stemme og for gjenger som peker på hverandre.
+function settle(s, top, ballot, now, rng) {
+  if (s.joke) return finish(s, { winner: 'tull', pids: [], why: 'tull', top }, now);
+  if (top.length === 1) return eliminate(s, top[0], now);
+  if (ballot === 1) return go(s, 'forsvar', { order: top, i: 0 }, DEFENSE_SECONDS, now);
+  nextRound(s, now, rng);
 }
 
 function eliminate(s, pid, now) {
@@ -155,6 +164,8 @@ const ACTIONS = {
   },
   hint: {
     ...timed,
+    // Enkel runde: hintene gis høyt uten at mobilen følger turen.
+    talk: (s, a, { now }) => { if (!s.rules.simple || s.step.ready) fail('fase'); go(s, 'diskusjon', {}, s.rules.discussTime, now); },
     begin: (s, a, { now }) => { if (s.step.ready) fail('fase'); s.step.ready = true; s.timer = newTimer(hintSeconds(s.rules), now); },
     next: (s, a, { now }) => {
       if (!s.step.ready) fail('fase');
@@ -188,8 +199,16 @@ const ACTIONS = {
   avstemning: {
     ...timed,
     open: (s, a, { now }) => { only(s, a.pid, voteTurn(s)); s.step.open = true; s.timer = newTimer(s.rules.voteTime, now); },
+    point: (s, a, { now, rng }) => {
+      const st = s.step, top = st.candidates.filter(p => a.targets?.includes(p));
+      if (!st.point) fail('fase');
+      if (!top.length || top.length !== new Set(a.targets).size) fail('kandidat', 'Velg den som fikk flest fingre.');
+      s.votes.push({ round: s.round, ballot: st.ballot, tally: {}, pointed: top });
+      settle(s, top, st.ballot, now, rng);
+    },
     cast: (s, a, { now }) => {
       const st = s.step;
+      if (st.point) fail('fase');
       if (!s.active.includes(a.pid)) fail('ute', 'Du er ute av partiet og kan ikke stemme.');
       if (st.voted.includes(a.pid)) fail('stemt', 'Stemmen din er allerede registrert.');
       if (s.device === 'en') { only(s, a.pid, voteTurn(s)); if (!st.open) fail('lukket'); }
@@ -208,10 +227,7 @@ const ACTIONS = {
     next: (s, a, { now, rng }) => {
       if (!s.step.shown) fail('skjult', 'Vis resultatet først.');
       const { top, ballot } = s.step;
-      if (s.joke) return finish(s, { winner: 'tull', pids: [], why: 'tull', top }, now);
-      if (top.length === 1) return eliminate(s, top[0], now);
-      if (ballot === 1) return go(s, 'forsvar', { order: top, i: 0 }, DEFENSE_SECONDS, now);
-      nextRound(s, now, rng);
+      settle(s, top, ballot, now, rng);
     },
   },
   forsvar: {
@@ -265,8 +281,10 @@ export function cardFor(s, pid) {
   if (role === 'narr') return { kind: 'ord', role, word: w.civ, note: 'Få de andre til å stemme deg ut.' };
   if (role === 'livvakt') return { kind: 'ord', role, word: w.civ, note: `Pass på at ${nameOf(s, s.protects[pid])} ikke blir stemt ut.` };
   if (role === 'jeger') return { kind: 'ord', role, word: w.civ, note: `Få de andre til å stemme ut ${nameOf(s, s.targets[pid])}.` };
-  const word = role === 'sivil' ? w.civ : w.alt;
-  if (role === 'imposter' && !blind) return { kind: 'ord', role, word, note: 'De andre har et ord som ligner. Lat som du har det samme.' };
+  const word = w.each ? w.each[pid] : role === 'sivil' ? w.civ : w.alt;
+  // I tullerunden ser kortet ut som et vanlig kort i samme modus, også der ingen ellers er Imposter.
+  const plain = w.each && !resolveCounts(s.rules, s.players.length)?.imposter;
+  if (role === 'imposter' && !blind && !plain) return { kind: 'ord', role, word, note: 'De andre har et ord som ligner. Lat som du har det samme.' };
   // Muldvarpen og blinde Impostere får nøyaktig samme kort som de sivile.
   const showCivil = !blind && !s.counts.muldvarp && s.rules.mode !== 'kaos';
   return showCivil ? { kind: 'ord', role: 'sivil', word, note: 'Finn ut hvem som har et annet ord.' } : { kind: 'ord', role: null, word, note: 'Husk ordet ditt.' };
@@ -297,7 +315,7 @@ export function publicView(s, now) {
 export function resultOf(s) {
   return {
     ...s.result, joke: s.joke, mode: s.rules.mode, lightning: s.rules.lightning,
-    civ: s.words.civ, alt: s.words.alt, category: s.joke ? null : s.words.category,
+    civ: s.words.civ, alt: s.words.alt, each: s.words.each ?? null, category: s.joke && !s.words.each ? null : s.words.category,
     roles: s.roles, out: s.out, rounds: s.round, ms: s.endedAt - s.startedAt,
     votes: s.votes, guesses: s.guesses, hints: s.hints, targets: s.targets, points: pointsFor(s),
   };
