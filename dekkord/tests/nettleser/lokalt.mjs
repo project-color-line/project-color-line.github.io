@@ -37,7 +37,7 @@ export const lokalt = {
   '03 seks spillere får riktige kort': async ({ browser, url, snap }) => {
     const p = await open(browser, url), t = []; await p.tap('Spill på én mobil'); await has(p, '4 sivile · 1 Imposter · 1 Mr. White'); await p.tap('Del ut kort');
     await p.deal(6, async i => { t.push(await p.locator('.face-up').innerText()); });
-    for (const i of [0, 3, 4, 5]) { assert.match(t[i], /Lilje/); assert.equal(t[i], t[0]); } assert.match(t[1], /Tulipan/); assert.equal(t[1].replace('Tulipan', 'Lilje'), t[0], 'Imposterens kort ser likt ut'); assert.match(t[2], /Du har ikke\s+fått noe ord/); assert.ok(!/Lilje|Tulipan/.test(t[2])); clean(p); return p;
+    for (const i of [0, 3, 4, 5]) { assert.match(t[i], /Lilje/); assert.equal(t[i], t[0]); } assert.match(t[1], /Tulipan/); assert.match(t[0], /Du er\s+Sivil/i); assert.match(t[1], /Du er\s+Imposter/i); assert.match(t[2], /Du er\s+Mr\. White/i); assert.match(t[2], /Du har ikke\s+fått noe ord/); assert.ok(!/Lilje|Tulipan/.test(t[2])); clean(p); return p;
   },
   '04 kortet er privat': async ({ browser, url }) => {
     const p = await open(browser, url); await p.tap('Spill på én mobil'); await p.tap('Del ut kort'); const btn = p.btn('Hold for å se'), secret = async () => assert.ok(!/Lilje|Tulipan/.test(await p.content()), 'ordet ligger igjen i siden');

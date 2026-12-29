@@ -45,7 +45,7 @@ test('seks klienter spiller et helt parti, og ingen får andres kort', async t =
   for (const c of g.all) {
     if (c.name !== 'Henrik') assert.ok(!c.raw.includes('Tulipan'), `${c.name} fikk Imposterens ord`);
     if (['Henrik', 'Even'].includes(c.name)) assert.ok(!c.raw.includes('Lilje'), `${c.name} fikk de siviles ord`);
-    for (const x of ['"imposter"', '"roles"', '"tally"', '"named"', 'tokenHash', 'jokeAfter', '"protects"', '"targets"']) assert.ok(!c.raw.includes(x), `${c.name} fikk ${x}`);
+    for (const x of ['"imposter"', '"roles"', '"tally"', '"named"', 'tokenHash', 'jokeAfter', '"protects"', '"targets"']) assert.ok(!(x === '"imposter"' && c.name === 'Henrik' ? c.raw.replaceAll(/"card":\{[^}]*\}/g, '') : c.raw).includes(x), `${c.name} fikk ${x}`); // Imposteren ser bare rollen på sitt eget kort
     for (const o of g.all) if (o !== c) assert.ok(!c.raw.includes(o.token));
   }
   assert.equal((await g.by.Sara.act('guess', { text: 'Lilje' })).ok, undefined);

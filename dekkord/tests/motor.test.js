@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { game, people, BLANDET, TWO_WHITE, WORD } from './hjelp.js';
 import { act, cardFor, dealTurn, hintTurn, planGame, pointsFor, publicView, resultOf, shelve, stepKey, timeLeft, voteTurn } from '../js/core/game.js';
-import { assignRoles, badCount, isBad, chaosCounts, civCount, countsProblem, countsText, DEFAULT_RULES, resolveCounts, setupProblem } from '../js/core/rules.js';
+import { assignRoles, badCount, isBad, chaosCounts, civCount, countsProblem, countsText, DEFAULT_RULES, resolveCounts, ROLES, setupProblem } from '../js/core/rules.js';
 import { addRecord, champions, countGame, jokeIsNext, makeRecord, newSeries, playerStats, seriesDone, standings } from '../js/core/evening.js';
 import { seeded } from '../js/core/rng.js';
 
@@ -29,14 +29,26 @@ test('02 fire spillere og to bedragere stoppes med forklaring, fem er lov', () =
   assert.equal(countsText(resolveCounts(DEFAULT_RULES, 6), 6), '4 sivile · 1 Imposter · 1 Mr. White');
 });
 
-test('03 seks spillere i Blandet: Olav og Henrik får samme korttype', () => {
-  const g = game({ roles: BLANDET });
-  const olav = cardFor(g.s, 'olav'), henrik = cardFor(g.s, 'henrik'), even = cardFor(g.s, 'even');
-  assert.equal(olav.word, 'Lilje'); assert.equal(henrik.word, 'Tulipan');
-  assert.deepEqual({ ...olav, word: 0 }, { ...henrik, word: 0 });
-  assert.equal(olav.role, null);
-  assert.equal(even.kind, 'tomt'); assert.ok(!JSON.stringify(even).match(/Lilje|Tulipan/));
-  assert.equal(even.title + ' ' + even.note, 'Du har ikke fått noe ord. Lytt til de andre og bløff deg gjennom runden.');
+test('03 seks spillere i Blandet: hvert kort viser rollen, ordet og hva rollen går ut på', () => {
+  const g = game({ roles: BLANDET }), [olav, henrik, even] = ['olav', 'henrik', 'even'].map(p => cardFor(g.s, p));
+  assert.deepEqual([olav.label, olav.word], ['Sivil', 'Lilje']); assert.deepEqual([henrik.label, henrik.word], ['Imposter', 'Tulipan']);
+  assert.equal(even.label, 'Mr. White'); assert.equal(even.kind, 'tomt'); assert.ok(!JSON.stringify(even).match(/Lilje|Tulipan/));
+  assert.ok((even.title + ' ' + even.note).startsWith('Du har ikke fått noe ord. Lytt til de andre og bløff deg gjennom runden.'));
+});
+
+test('03 når rollen er skjult, får Olav og Henrik samme korttype', () => {
+  for (const rules of [{ blind: true }, { mode: 'blind' }, { mode: 'kaos', blind: true }]) {
+    const g = game({ roles: BLANDET, rules }), olav = cardFor(g.s, 'olav'), henrik = cardFor(g.s, 'henrik');
+    assert.deepEqual([olav.word, henrik.word], ['Lilje', 'Tulipan']); assert.deepEqual({ ...olav, word: 0 }, { ...henrik, word: 0 });
+    assert.deepEqual([olav.role, olav.label], [null, 'Sivil eller Imposter?']);
+  }
+  assert.equal(cardFor(game({ roles: { olav: 'sivil', henrik: 'sivil', even: 'mrwhite' }, n: 3, rules: { blind: true } }).s, 'olav').label, 'Sivil', 'uten Imposter er det ingenting å lure på');
+});
+
+test('alle rollene har navn og en kort forklaring på kortet', () => {
+  const roles = { olav: 'sivil', henrik: 'imposter', even: 'mrwhite', sara: 'agent', ida: 'narr', jonas: 'livvakt', p6: 'jeger' };
+  const g = game({ n: 7, roles, rules: { mode: 'egen' } });
+  for (const [p, r] of Object.entries(roles)) { const c = cardFor(g.s, p); assert.equal(c.role, r); assert.equal(c.label, ROLES[r].name); assert.ok(c.note.length > 20 && c.note.length <= 110, `${r}: ${c.note}`); }
 });
 
 test('04 kortet kan leses på nytt før bekreftelse, aldri etterpå', () => {
@@ -194,6 +206,7 @@ test('tullerunden plasseres aldri først eller sist i en serie', () => {
 test('Muldvarpen ser ut som en sivil, Imposteren kjenner rollen sin', () => {
   const g = game({ rules: { mode: 'muldvarp' }, roles: { olav: 'sivil', henrik: 'imposter', even: 'muldvarp', sara: 'sivil', ida: 'sivil', jonas: 'sivil' } });
   assert.deepEqual({ ...cardFor(g.s, 'olav'), word: 0 }, { ...cardFor(g.s, 'even'), word: 0 });
+  assert.deepEqual([cardFor(g.s, 'even').role, cardFor(g.s, 'even').label], [null, 'Sivil eller Muldvarp?']);
   assert.equal(cardFor(g.s, 'henrik').role, 'imposter'); assert.equal(cardFor(g.s, 'even').word, 'Tulipan');
   g.toVote().out('henrik').do('next'); assert.equal(g.s.phase, 'hint', 'muldvarpen er fortsatt en bedrager');
 });

@@ -181,15 +181,21 @@ label.lbl { display: block; font-weight: 600; color: var(--head); margin-bottom:
 .play .scroll { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 22px; } .play .scroll > .mid { margin: auto 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .big { font-size: clamp(1.9rem, 9.4vw, 2.45rem); } .huge { font-size: clamp(2.3rem, 12vw, 3rem); }
 .sub { font-size: 1.125rem; }
-.cardspot { position: relative; width: 100%; height: clamp(196px, 41vh, 352px); flex: none; display: grid; grid-template-rows: 100%; place-items: center; perspective: 1100px; margin: 4px 0; } .cardspot.low { height: clamp(140px, 29vh, 250px); }
+.cardspot { position: relative; width: 100%; height: clamp(230px, 46vh, 396px); flex: none; display: grid; grid-template-rows: 100%; place-items: center; perspective: 1100px; margin: 4px 0; } .cardspot.low { height: clamp(140px, 29vh, 250px); }
 .flip { position: relative; height: 100%; width: min(100%, 330px); display: grid; grid-template-rows: 100%; place-items: center; }
 .flip .cardback { height: 80%; max-width: 100%; transform: rotate(5deg); transition: transform .2s var(--ease); touch-action: none; }
 .low .flip .cardback { height: 100%; }
 .flip.press .cardback { transform: rotate(2deg) scale(.965); }
-.face-up { position: absolute; inset: 0; border-radius: 26px; background: var(--flate); box-shadow: inset 0 0 0 1px var(--kant); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 30px 20px 26px; text-align: center; animation: snu .2s var(--ease); }
+.face-up { position: absolute; inset: 0; border-radius: 26px; overflow: hidden; background: var(--flate); box-shadow: inset 0 0 0 2px var(--rc); display: flex; flex-direction: column; text-align: center; animation: snu .2s var(--ease); container-type: size; }
+.face-up header { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 18px 16px; background: color-mix(in srgb, var(--rc) 20%, var(--flate)); box-shadow: inset 0 0 0 2px var(--rc); border-radius: 26px 26px 0 0; }
+.face-up .badge { flex: none; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 18px; background: var(--rc); color: var(--flate); font: 700 2rem/1 var(--display); }
+.face-up .who { min-width: 0; flex: 0 1 auto; text-align: left; container-type: normal; } .face-up h2 { font: 700 min(var(--max), calc((100cqw - 108px) / var(--n)))/1.05 var(--display); color: var(--rc); overflow-wrap: anywhere; }
+.face-up .cq { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 18px; }
+.face-up .job { flex: none; align-self: center; font-size: .9375rem; line-height: 1.4; max-width: 19.5em; padding: 0 16px 20px; text-wrap: balance; }
+@container (max-height: 300px) { .face-up header { padding: 10px 14px; gap: 11px; } .face-up .badge { width: 44px; height: 44px; border-radius: 14px; } .face-up .job { padding-bottom: 12px; line-height: 1.32; } .face-up .cq { padding-block: 4px; gap: 2px; } }
 @keyframes snu { from { transform: rotateY(70deg) scale(.96); opacity: .3; } }
 .face-up .word { font-family: var(--word); font-weight: 700; color: var(--head); letter-spacing: .005em; line-height: 1.1; font-size: var(--ws, 3rem); overflow-wrap: anywhere; hyphens: manual; max-width: 100%; }
-.face-up .sayno { font-size: 1.85rem; } .face-up p { line-height: 1.38; max-width: 17em; } .face-up .two-words { display: grid; gap: 9px; } .face-up .two-words .word { font-size: calc(var(--ws, 3rem) * .74); }
+.face-up .sayno { font: 700 1.5rem/1.15 var(--display); color: var(--head); } .face-up .two-words { display: grid; gap: 6px; width: 100%; }
 .ring { position: relative; width: min(222px, 58vw, 32vh); aspect-ratio: 1; flex: none; } .ring svg.r { width: 100%; height: 100%; transform: rotate(-90deg) scaleY(-1); } .ring circle { fill: none; stroke-width: 7; stroke: var(--line); } .ring .disc { fill: var(--flate); stroke: none; } .ring .now { stroke: var(--accent); stroke-linecap: butt; transition: stroke-dashoffset .25s linear; } .ring.zero .now { stroke: var(--r-imposter); }
 .ring .in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2px; } .ring .in strong { font: 700 clamp(2.6rem, 9vh, 3.9rem)/1 var(--display); font-variant-numeric: tabular-nums; }
 .starter { padding: 12px 18px; border-radius: 16px; background: var(--flate); color: var(--head); font-weight: 600; line-height: 1.4; }
@@ -235,9 +241,11 @@ html[data-calm] *, html[data-calm] *::before { animation-duration: .01ms !import
 .linkish { color: var(--link); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px 2px; }
 .gapt { margin-top: 16px; }
 .play h1.long { font-size: 1.7rem; line-height: 1.1; overflow-wrap: anywhere; }
-.play .scroll:has(> .cardfoot) { display: flex; flex-direction: column; } .play .scroll > .mid:has(+ .cardfoot) { min-height: 0; } .mid:has(+ .cardfoot) > .cardspot { flex: 0 1 clamp(196px, 41vh, 352px); min-height: 150px; }
+.play .scroll:has(> .cardfoot) { display: flex; flex-direction: column; } .play .scroll > .mid:has(+ .cardfoot) { min-height: 0; } .mid:has(+ .cardfoot) > .cardspot { flex: 0 1 clamp(230px, 46vh, 396px); min-height: 150px; }
 .cardfoot { position: sticky; bottom: -14px; background: var(--bg); z-index: 2; }
-@media (max-height: 640px) { .mid:has(+ .cardfoot) { gap: 6px; } .face-up { padding: 12px 16px; } .face-up > svg { width: 48px; } .cardfoot.gap { gap: 4px; } }
+@media (max-height: 640px) { .mid:has(+ .cardfoot) { gap: 6px; } .cardfoot.gap { gap: 4px; } }
+/* Lave skjermer: navnet viker mens kortet er åpent, så rollen og teksten får plass. */
+@media (max-height: 700px) { .isopen > h1, .isopen + .cardfoot > .later { display: none; } .mid.isopen:has(+ .cardfoot) > .cardspot { flex: 1 1 auto; max-height: 340px; } .play .scroll:has(> .isopen) { padding-top: 6px; } }
 .cq { width: 100%; container-type: inline-size; } .cardfoot { width: 100%; padding-top: 12px; flex: none; }
 .play .scroll:has(.cardfoot) { padding-bottom: 14px; }
 .steps { margin: 0 0 16px; padding-left: 1.4em; display: grid; gap: 10px; color: var(--head); font-weight: 600; }

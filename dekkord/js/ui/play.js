@@ -37,16 +37,16 @@ export function Timer({ clock, idle, onZero }) {
 export const localClock = t => t ? { total: t.total, paused: isPaused(t), left: now => timeLeft(t, now) } : null;
 
 /* ---------- privat kort ---------- */
+// Rollen står øverst og er det største på kortet. Så kommer ordet, og nederst en kort forklaring.
 export function CardFace({ card }) {
-  const label = card.role ? ROLES[card.role].name : 'Ditt ord';
-  return html`<div class="face-up">
-    <${Star} x="22px" y="22px" s=".62" /><${Star} x="calc(100% - 36px)" y="calc(100% - 36px)" s=".62" />
-    <${Mark} size="66" eyes="var(--flate)" />
-    <div class="mono" style="margin-top:8px">${label}</div>
-    <div class="cq">${card.kind === 'tomt' ? html`<h2 class="sayno">${card.title}</h2>`
-      : card.kind === 'to' ? html`<div class="two-words"><div><div class="mono">Sivile</div><div class="word" style=${{ '--ws': wordSize(card.civ, 2.4) }}>${card.civ}</div></div><div><div class="mono">Imposter</div><div class="word" style=${{ '--ws': wordSize(card.alt, 2.4) }}>${card.alt}</div></div></div>`
-      : html`<div class="word" style=${{ '--ws': wordSize(card.word) }}>${card.word}</div>`}</div>
-    <p>${card.note}${card.tip && html`<br /><b>Tips: ${card.tip}</b>`}</p>
+  const word = (w, max) => html`<div class="word" style=${{ '--ws': wordSize(w, max) }}>${w}</div>`;
+  return html`<div class=${cx('face-up', !card.role && 'unsure')} style=${{ '--rc': card.role ? `var(--r-${card.role})` : 'var(--accent)' }}>
+    <header><span class="badge">${card.role ? html`<${RoleIcon} role=${card.role} size="30" />` : '?'}</span>
+      <div class="who"><span class="mono">${card.role ? 'Du er' : 'Er du'}</span><h2 style=${{ '--n': Math.max(...card.label.split(/[ ]+/).map(w => w.length), card.role ? card.label.length : 0) * 0.62, '--max': card.role ? '2.7rem' : '1.9rem' }}>${card.label}</h2></div></header>
+    <div class="cq">${card.kind === 'tomt' ? html`<p class="sayno">${card.title}</p>`
+      : card.kind === 'to' ? html`<div class="two-words"><div><span class="mono">Sivile</span>${word(card.civ, 2)}</div><div><span class="mono">Imposter</span>${word(card.alt, 2)}</div></div>`
+      : html`<span class="mono">Ditt ord</span>${word(card.word)}`}</div>
+    <p class="job">${card.note}${card.tip && html` <b>Tips: ${card.tip}.</b>`}</p>
   </div>`;
 }
 
@@ -82,13 +82,13 @@ export function SecretCard({ name, getCard, seen, onOpen, onClose, foot, below }
     onKeyDown: e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press(); } }, onKeyUp: close, onBlur: close,
   } : {};
   const open = st === 'open';
-  return html`<div class="mid" style="flex:1">
+  return html`<div class=${cx('mid', open && 'isopen')} style="flex:1">
       <h1 class=${[...name].length > 12 ? 'long' : open || seen ? 'big' : 'huge'}>${name}</h1>
       <div class="cardspot"><div class=${cx('flip', st === 'press' && 'press')} ...${hold}>${open ? html`<${CardFace} card=${getCard()} />` : html`<${CardBack} />`}</div></div>
       <p class=${open ? '' : 'note'} style="min-height:1.5em;font-size:1rem">${open ? html`<b>${mode === 'hold' ? 'Slipp for å skjule' : 'Kortet skjules snart av seg selv'}</b>` : below}</p>
     </div>
     <div class="stack gap cardfoot">
-      ${seen && html`<div key="next" style=${open || st === 'press' ? { visibility: 'hidden' } : null}>${foot}</div>`}
+      ${seen && html`<div key="next" class="later" style=${open || st === 'press' ? { visibility: 'hidden' } : null}>${foot}</div>`}
       ${mode === 'hold'
         ? html`<button key="hold" type="button" class=${cx('btn', open ? 'open' : seen ? 'line' : 'main')} style="touch-action:none" ...${hold}><span>${open ? 'Kortet er åpent' : seen ? 'Hold for å se igjen' : 'Hold for å se'}</span></button>`
         : html`<button key="tap" type="button" class=${cx('btn', open ? 'open' : seen ? 'line' : 'main')} onClick=${() => open ? close() : press()}><span>${open ? 'Skjul' : seen ? 'Vis igjen' : 'Vis'}</span></button>`}

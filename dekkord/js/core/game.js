@@ -273,21 +273,24 @@ export function shelve(state, now) {
 }
 
 /* ---------- det hver enkelt får se ---------- */
+// Kortet sier hvilken rolle spilleren har, og hva rollen går ut på med én eller to korte setninger.
+// «label» er rollen slik den skal stå. Er den usikker, er «role» tom, og alle som kan være i samme situasjon får like kort.
 export function cardFor(s, pid) {
   const role = s.roles[pid], blind = isBlind(s.rules), w = s.words;
   if (!role) return null;
-  if (role === 'mrwhite') return { kind: 'tomt', role, title: 'Du har ikke fått noe ord.', note: 'Lytt til de andre og bløff deg gjennom runden.', tip: s.rules.whiteTip ? w.category : null };
-  if (role === 'agent') return { kind: 'to', role, civ: w.civ, alt: w.alt, note: 'Hjelp Imposteren uten å bli oppdaget.' };
-  if (role === 'narr') return { kind: 'ord', role, word: w.civ, note: 'Få de andre til å stemme deg ut.' };
-  if (role === 'livvakt') return { kind: 'ord', role, word: w.civ, note: `Pass på at ${nameOf(s, s.protects[pid])} ikke blir stemt ut.` };
-  if (role === 'jeger') return { kind: 'ord', role, word: w.civ, note: `Få de andre til å stemme ut ${nameOf(s, s.targets[pid])}.` };
-  const word = w.each ? w.each[pid] : role === 'sivil' ? w.civ : w.alt;
+  const card = (kind, note, more) => ({ kind, role, label: ROLES[role].name, note, ...more });
+  if (role === 'mrwhite') return card('tomt', `Lytt til de andre og bløff deg gjennom runden.${s.joke ? '' : ' Ryker du, får du gjette ordet én gang.'}`, { title: 'Du har ikke fått noe ord.', tip: s.rules.whiteTip ? w.category : null });
+  if (role === 'agent') return card('to', 'Du vet begge ordene. Hjelp Imposteren uten å bli oppdaget.', { civ: w.civ, alt: w.alt });
+  if (role === 'narr') return card('ord', 'Få de andre til å stemme deg ut. Da vinner du alene.', { word: w.civ });
+  if (role === 'livvakt') { const x = nameOf(s, s.protects[pid]); return card('ord', `${x} er Imposter. Pass på at ${x} ikke blir stemt ut.`, { word: w.civ }); }
+  if (role === 'jeger') return card('ord', `Få de andre til å stemme ut ${nameOf(s, s.targets[pid])} mens du selv er med.`, { word: w.civ });
   // I tullerunden ser kortet ut som et vanlig kort i samme modus, også der ingen ellers er Imposter.
-  const plain = w.each && !resolveCounts(s.rules, s.players.length)?.imposter;
-  if (role === 'imposter' && !blind && !plain) return { kind: 'ord', role, word, note: 'De andre har et ord som ligner. Lat som du har det samme.' };
+  const plan = (s.joke ? resolveCounts(s.rules, s.players.length) : s.counts) ?? {}, word = w.each ? w.each[pid] : role === 'sivil' ? w.civ : w.alt;
+  if (role === 'imposter' && !blind && (!w.each || plan.imposter)) return card('ord', 'De andre har et ord som ligner. Lat som du har det samme.', { word });
   // Muldvarpen og blinde Impostere får nøyaktig samme kort som de sivile.
-  const showCivil = !blind && !s.counts.muldvarp && s.rules.mode !== 'kaos';
-  return showCivil ? { kind: 'ord', role: 'sivil', word, note: 'Finn ut hvem som har et annet ord.' } : { kind: 'ord', role: null, word, note: 'Husk ordet ditt.' };
+  const might = ['Sivil', blind && (s.rules.mode === 'kaos' || plan.imposter) && 'Imposter', plan.muldvarp && 'Muldvarp'].filter(Boolean);
+  if (might.length === 1) return { kind: 'ord', role: 'sivil', label: ROLES.sivil.name, word, note: 'De fleste har samme ord som deg. Finn den som bløffer.' };
+  return { kind: 'ord', role: null, label: might.length > 2 ? 'Sivil eller bedrager?' : might.join(' eller ') + '?', word, note: 'Ingen vet det sikkert ennå. Hør om de andre har samme ord som deg.' };
 }
 
 export const countsLine = s => modeById(s.rules.mode).joke ? 'Alle er Mr. White' : modeById(s.rules.mode).auto ? countsText(resolveCounts(s.rules, s.players.length), s.players.length) : 'Antallet er hemmelig';
