@@ -1,5 +1,5 @@
 // Spillskjermene. De samme delene brukes på én mobil og på nett.
-import { html, plain, useState, useEffect, useRef, useLayoutEffect, Button, IconButton, Sheet, cx, nav, ask, buzz, sound, useNow, useWakeLock, useBack, clockText, joinNames, lockTaps, genitive } from './lib.js';
+import { html, plain, useState, useEffect, useRef, useLayoutEffect, Button, IconButton, Sheet, cx, nav, ask, buzz, sound, useNow, useWakeLock, useBack, clockText, joinNames, lockTaps, genitive, toast } from './lib.js';
 import { Icon, Avatar, CardBack, Mark, Star, RoleIcon } from './art.js';
 import { RoleChip } from './setup.js';
 import { db, patch, set } from '../store.js';
@@ -52,7 +52,7 @@ export function CardFace({ card }) {
 
 // Kortet åpnes etter 350 ms og lukkes i samme øyeblikk som fingeren slipper.
 export const HOLD_MS = 350;
-export function SecretCard({ name, getCard, seen, onOpen, onClose, foot, below }) {
+export function SecretCard({ name, getCard, seen, onOpen, onClose, foot, below, after = 'Du kan se kortet igjen før du går videre.' }) {
   const [st, setSt] = useState('closed'), mode = db.settings.reveal, ref = useRef('closed'), timer = useRef(), auto = useRef();
   const to = s => { ref.current = s; setSt(s); };
   const close = () => {
@@ -92,7 +92,7 @@ export function SecretCard({ name, getCard, seen, onOpen, onClose, foot, below }
       ${mode === 'hold'
         ? html`<button key="hold" type="button" class=${cx('btn', open ? 'open' : seen ? 'line' : 'main')} style="touch-action:none" ...${hold}><span>${open ? 'Kortet er åpent' : seen ? 'Hold for å se igjen' : 'Hold for å se'}</span></button>`
         : html`<button key="tap" type="button" class=${cx('btn', open ? 'open' : seen ? 'line' : 'main')} onClick=${() => open ? close() : press()}><span>${open ? 'Skjul' : seen ? 'Vis igjen' : 'Vis'}</span></button>`}
-      ${open || seen ? html`<p class="note" style="text-align:center;min-height:48px;display:grid;place-items:center">Du kan se kortet igjen før du går videre.</p>`
+      ${open || seen ? html`<p class="note" style="text-align:center;min-height:48px;display:grid;place-items:center">${after}</p>`
         : html`<button type="button" class="btn quiet" onClick=${() => { close(); patch('settings', { reveal: mode === 'hold' ? 'trykk' : 'hold' }); }}>${mode === 'hold' ? 'Trykk for å vise i stedet' : 'Hold for å se i stedet'}</button>`}
     </div>`;
 }
@@ -143,11 +143,31 @@ function Resume({ s, live }) {
 async function quit() {
   if (await ask({ title: 'Avslutte partiet?', text: 'Partiet blir borte og gir ingen poeng.', yes: 'Avslutt partiet', no: 'Spill videre', danger: true })) { nav.root('hjem'); abortLocal(); return true; }
 }
+// Har noen glemt ordet, kan de se sitt eget kort igjen fra menyen. Bare de som alt har sett kortet sitt og fortsatt er med, står i listen.
+// Mens Mr. White gjetter, er valget borte, for da sitter hen alene med mobilen.
+const mayPeek = s => s.phase === 'sistesjanse' ? [] : s.active.filter(id => s.phase !== 'utdeling' || s.step.done.includes(id));
+function Peek({ s, pid, setPid, onClose }) {
+  const [seen, setSeen] = useState(false), p = pid && player(s, pid), who = useRef(null);
+  useLayoutEffect(() => { document.querySelector('.sheet')?.focus({ preventScroll: true }); }, [pid]); // Før noen rekker å holde på kortet.
+  useEffect(() => { // Klokken står mens noen ser.
+    const t = db.live?.game.timer; if (!t || isPaused(t) || timeLeft(t, Date.now()) <= 0) return;
+    play('pause'); return () => { const x = db.live?.game.timer; if (x && isPaused(x) && !db.live.paused) play('resume'); };
+  }, []);
+  // Etterpå får alle vite hvem som så, så ingen kan titte på andres kort i smug.
+  useEffect(() => () => { if (who.current) toast(`${who.current} så på kortet sitt.`); }, []);
+  if (p) return html`<div class="mycard again" key=${pid}><${SecretCard} name=${p.name} getCard=${() => cardFor(s, pid)} seen=${seen} onOpen=${() => { who.current = p.name; setSeen(true); }}
+    below=${`Bare ${p.name} skal se kortet.`} after="Samme kort som før." foot=${html`<${Button} onClick=${onClose}>Skjul og spill videre<//>`} /></div>`;
+  return html`<p>Velg navnet ditt. Bare du skal se på skjermen.</p>
+    <div class="picks">${mayPeek(s).map(id => html`<button type="button" class="pick" key=${id} onClick=${() => { setPid(id); buzz(8); }}><${Avatar} p=${player(s, id)} size="38" /><b style="text-align:left">${player(s, id).name}</b><${Icon} n="chev" size="18" /></button>`)}</div>`;
+}
 function GameMenu({ s, onClose }) {
+  const [peek, setPeek] = useState(false), [pid, setPid] = useState(null);
+  if (peek) return html`<${Sheet} title=${pid ? 'Kortet ditt' : 'Hvem har glemt ordet?'} onClose=${onClose}><${Peek} s=${s} pid=${pid} setPid=${setPid} onClose=${onClose} /><//>`;
   const again = async () => { if (await ask({ title: 'Dele ut på nytt?', text: 'Partiet avbrytes uten poeng, og alle får nye kort.', yes: 'Del ut nye kort', danger: true })) { onClose(); abortLocal(); if (startLocal()) nav.root('oppsett', { start: true }); } };
   return html`<${Sheet} title="Spillmeny" onClose=${onClose}>
     <p>${countsLine(s)}</p>
     <div class="stack gap"><${Button} onClick=${onClose}>Spill videre<//>
+      ${mayPeek(s).length > 0 && html`<${Button} kind="line" icon="card" onClick=${() => setPeek(true)}><span class="two">Se kortet ditt igjen<small>Hvis du har glemt ordet</small></span><//>`}
       <${Button} kind="line" onClick=${() => patch('settings', { sound: !db.settings.sound })}>${db.settings.sound ? 'Slå av lyden' : 'Slå på lyden'}<//>
       <${Button} kind="line" onClick=${again}>Avbryt og del ut på nytt<//>
       <${Button} kind="quiet" onClick=${async () => { if (await quit()) onClose(); }}>Avslutt partiet<//></div><//>`;

@@ -16,6 +16,7 @@ export const nettspill = {
     await host.getByText('5 spillere').waitFor(); await snap?.(host, 'nett-rom'); await snap?.(P.Sara, 'nett-gjest'); await host.tap('Del ut kort');
     const words = {}; await Promise.all(names.map(async n => { const p = P[n]; words[n] = await p.hold(() => p.locator('.face-up').innerText()); assert.equal(await p.locator('.face-up').count(), 0); if (n === 'Ida') await snap?.(p, 'nett-kort'); await p.tap('Jeg har sett kortet'); }));
     assert.match(words.Olav, /Lilje/); assert.match(words.Henrik, /Tulipan/); assert.match(words.Even, /ikke/); for (const n of names) assert.ok(!(words[n].includes('Lilje') && words[n].includes('Tulipan')));
+    await P.Henrik.btn('Meny').click(); await P.Henrik.btn(/^Se kortet ditt igjen/).click(); await P.Henrik.hold(async () => assert.match(await P.Henrik.locator('.face-up').innerText(), /Tulipan/)); await P.Henrik.btn('Lukk').click(); // Glemt ordet
     await P.Olav.getByText('Din tur, Olav').waitFor(); await snap?.(P.Sara, 'nett-venter'); await P.Olav.tap('Neste spiller'); await P.Henrik.getByText('Din tur, Henrik').waitFor(); await snap?.(P.Henrik, 'nett-tur');
     await P.Henrik.reload(); await P.Henrik.getByText('Din tur, Henrik').waitFor(); await P.Henrik.tap('Neste spiller'); // Oppdatert side beholder plassen.
     for (const n of ['Even', 'Sara']) await P[n].tap('Neste spiller'); await P.Ida.tap('Ferdig'); await host.tap('Gå til avstemning');

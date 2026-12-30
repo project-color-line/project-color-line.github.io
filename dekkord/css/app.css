@@ -253,7 +253,7 @@ html[data-calm] *, html[data-calm] *::before { animation-duration: .01ms !import
 @media (max-width: 350px) { .levels { grid-template-columns: 1fr 1fr; } }
 html[data-big] .levels { grid-template-columns: 1fr 1fr; }
 #app:has(> .netbar) { flex-direction: column; align-items: center; } .netbar { width: 100%; max-width: 480px; flex: none; } .netbar:empty { display: none; } .netbar:not(:empty) { padding-top: env(safe-area-inset-top); } .netbar ~ .screen { height: auto; flex: 1; min-height: 0; } .netbar:not(:empty) ~ .screen { padding-top: 0; }
-.mycard { display: flex; flex-direction: column; text-align: center; min-height: 440px; } .mycard h1 { display: none; }
+.mycard { display: flex; flex-direction: column; text-align: center; min-height: 440px; } .mycard h1 { display: none; } .mycard.again h1 { display: block; font-size: 1.7rem; }
 .play .top h1 { flex: 1; text-align: center; } .play .top > i, .play .top .right:empty { width: 48px; }
 /* Skjermtastaturet er oppe: feltet og knappen får plassen. */
 @media (max-height: 460px) { .play form.mid { gap: 9px !important; } .play form.mid .big { font-size: 1.3rem; } .play form.mid > p { display: none; } .play form.mid .btn { flex: none; } }
