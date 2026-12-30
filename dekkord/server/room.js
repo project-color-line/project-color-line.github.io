@@ -6,6 +6,7 @@ import { countGame, jokeIsNext, makeRecord, newSeries, seriesDone, standings } f
 import { newId } from '../js/core/rng.js';
 
 export const GRACE = 90000, HOST_GRACE = 12000, MAX_PLAYERS = 20, NAME_MAX = 24, STUCK = 45000;
+const HOT = ['code', 'tema', 'members', 'host', 'locked', 'written', 'rules', 'game', 'rec', 'series', 'past', 'seq', 'touched', 'autoPaused', 'since'], COLD = ['used', 'custom', 'edits'];
 export class RoomError extends Error { constructor(code, message, status = 409) { super(message); this.code = code; this.status = status; } }
 const fail = (code, message, status) => { throw new RoomError(code, message, status); };
 
@@ -29,6 +30,21 @@ export class Room {
     this.members.push(m); this.host ??= m.id; this.touch(); return m;
   }
   touch() { this.touched = this.now(); this.seq++; }
+
+  /* ---------- for servere uten eget minne ---------- */
+  // Ordlistene er store og trengs bare når det deles ut. Derfor ligger de for seg.
+  hot() { return Object.fromEntries(HOT.map(k => [k, this[k]])); }
+  cold() { return Object.fromEntries(COLD.map(k => [k, this[k]])); }
+  static from(hot, cold, opt) { return Object.assign(new Room(hot.code, opt), hot, cold ?? {}); }
+  // Uten åpne forbindelser avgjør siste livstegn hvem som er her. seen: tokenHash -> tidspunkt.
+  presence(seen, after) {
+    const now = this.now();
+    for (const m of this.members) {
+      const at = seen[m.tokenHash] ?? m.awaySince ?? now, here = now - at < after;
+      if (here && m.awaySince != null) { m.streams = 0; this.connect(m.id); }
+      else if (!here && m.awaySince == null) { m.streams = 1; this.disconnect(m.id); m.awaySince = at; }
+    }
+  }
 
   /* ---------- tilkobling ---------- */
   connect(id) { const m = this.member(id); if (!m) return; m.streams++; m.awaySince = null; if (this.autoPaused && !this.blocked()) this.auto('resume'); this.touch(); }

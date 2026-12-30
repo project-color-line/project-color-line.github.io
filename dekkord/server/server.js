@@ -81,7 +81,7 @@ export function createDekkord({ allowFixture = false, beat = 10000, tick = 1000,
       }
       const file = path === '' || path === '.' ? 'spill.html' : path === 'spill' ? 'spill.html' : path; // Serveradressen går rett til spillet.
       if (!['GET', 'HEAD'].includes(req.method) || !PUBLIC.test(file)) { res.writeHead(404); return res.end('Fant ikke siden.'); }
-      const data = await readFile(join(ROOT, file));
+      let data = await readFile(join(ROOT, file)); if (file === 'spill.html') data = String(data).replace(/(name="dekkord-server" content=")[^"]*/, '$1'); // Denne serveren er spillserveren.
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache', 'content-security-policy': CSP }); res.end(req.method === 'HEAD' ? undefined : data);
     } catch (e) {
       if (res.headersSent) return res.end();

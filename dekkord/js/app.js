@@ -15,7 +15,12 @@ const SCREENS = { hjem: Home, regler: How, premium: Premium, spillere: Players, 
 function App() {
   const db = useStore(), route = useNav(), [online, setOnline] = useState(false);
   useLayoutEffect(applySettings, [db.settings]);
-  useEffect(() => { probe().then(ok => { setOnline(ok); const m = /^#rom-([a-z0-9]{4,6})$/i.exec(location.hash); if (ok && (m || db.net)) nav.go('nett', { code: m?.[1].toUpperCase() }); }); if (!persistent) toast('Lagring er sperret her. Partiet lever til du lukker siden.'); }, []);
+  useEffect(() => {
+    const code = () => /^#rom-([a-z0-9]{4,6})$/i.exec(location.hash)?.[1].toUpperCase();
+    const invited = () => probe().then(ok => { setOnline(ok); const c = code(); if (ok && (c || db.net)) nav.go('nett', { code: c }); else if (c) toast('Får ikke kontakt med spillserveren. Åpne lenken på nytt om litt.'); });
+    invited(); addEventListener('hashchange', () => { if (code()) invited(); }); // Lenken til et rom kan åpnes mens spillet alt er fremme.
+    if (!persistent) toast('Lagring er sperret her. Partiet lever til du lukker siden.');
+  }, []);
   if (!nav.stack.some(r => r.name === 'nett')) party.online = null;
   const View = SCREENS[route.name] ?? Home;
   return html`<${View} key=${nav.stack.length + route.name + (route.params.id ?? '')} ...${route.params} online=${online} /><${Overlays} />`;
