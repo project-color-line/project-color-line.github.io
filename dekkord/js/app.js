@@ -17,7 +17,7 @@ function App() {
   useLayoutEffect(applySettings, [db.settings]);
   useEffect(() => {
     const code = () => /^#rom-([a-z0-9]{4,6})$/i.exec(location.hash)?.[1].toUpperCase();
-    const invited = () => probe().then(ok => { setOnline(ok); const c = code(); if (ok && (c || db.net)) nav.go('nett', { code: c }); else if (c) toast('Får ikke kontakt med spillserveren. Åpne lenken på nytt om litt.'); });
+    const invited = () => probe().then(ok => { setOnline(ok); const c = code(); if (ok && (c || db.net)) { if (!db.net || nav.top.name !== 'nett') nav.go('nett', { code: c }); } else if (c) toast('Får ikke kontakt med spillserveren. Åpne lenken på nytt om litt.'); });
     invited(); addEventListener('hashchange', () => { if (code()) invited(); }); // Lenken til et rom kan åpnes mens spillet alt er fremme.
     if (!persistent) toast('Lagring er sperret her. Partiet lever til du lukker siden.');
   }, []);

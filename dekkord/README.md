@@ -30,7 +30,16 @@ Etter første åpning virker lokalspillet i flymodus.
 
 `npm start` starter også spillserveren. Mobiler på samme trådløse nett bruker adressen som står i terminalen. Verten lager et rom, og de andre skanner QR-koden eller skriver koden.
 
-Skal dere spille fra hvert deres sted, må `server/server.js` kjøre på en maskin med offentlig `https`-adresse. Serveren leser `PORT`. Bak en omvendt proxy setter du `TRUST_PROXY=1`. Ligger selve spillet et annet sted enn serveren, skriver du serveradressen i `<meta name="dekkord-server">` i `spill.html`.
+Nettsiden bruker en spillserver på Supabase, i et eget prosjekt som heter `dekkord`. Adressen står i `<meta name="dekkord-server">` i `spill.html`.
+
+- `server/sky.js` er serveren. Den bruker de samme reglene som resten (`server/room.js` og `js/core/`), men henter og lagrer rommet i databasen ved hver handling.
+- `server/supabase/` har databasen (`database.sql`), koblingen (`lager.js`) og funksjonen `spill` (`index.ts`).
+- Mobilene får beskjed når noe er nytt, og henter så sitt eget bilde av rommet. Beskjeden inneholder aldri spilldata. Bare serveren kan lese databasen.
+- Et rom slettes når alle har gått, eller etter en halvtime uten aktivitet.
+- **Endrer du regler eller ord, må serveren få dem også.** Push endringen, bytt ut lagets id i `server/supabase/index.ts` og legg ut funksjonen `spill` på nytt, uten JWT-kontroll.
+- På gratisplanen kan Supabase sette prosjektet på pause etter en uke uten bruk. Da forsvinner «Spill på nett» fra spillet til prosjektet er startet igjen i Supabase.
+
+Du kan også kjøre `server/server.js` selv på en maskin med offentlig `https`-adresse. Serveren leser `PORT`. Bak en omvendt proxy setter du `TRUST_PROXY=1`. Ligger selve spillet et annet sted enn serveren, skriver du serveradressen i `<meta name="dekkord-server">` i `spill.html`.
 
 «Spill på nett» vises bare når spillet får svar fra en ekte server.
 
@@ -71,7 +80,7 @@ Nettlesertestene følger de 15 punktene i spesifikasjonen. De går på 320, 390 
 
 ## Begrensninger
 
-- Rom på nett ligger i serverens minne. Starter serveren på nytt, blir rommene borte.
+- Rom på `server/server.js` ligger i serverens minne. Starter den på nytt, blir rommene borte.
 - Historikk, gjenger og egne ord ligger bare på enheten. De følger ikke med til en ny mobil. Egne ord kan eksporteres.
 - Testene kjører i Chromium på en datamaskin. Spillet er ikke prøvd på en ekte iPhone eller Android-telefon.
 - iPhone lar ikke nettsider vibrere.

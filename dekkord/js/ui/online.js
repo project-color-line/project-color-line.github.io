@@ -36,7 +36,7 @@ function Entry({ code: c0 }) {
   return html`<${Screen} title=${tab === 'bli' ? 'Bli med' : 'Lag et rom'} onBack=${() => c0 ? nav.back() : setTab(null)} foot=${html`<${Button} arrow disabled=${busy || !clean(name) || (tab === 'bli' && clean(code).length < 5)} onClick=${go}>${busy ? 'Kobler til' : tab === 'bli' ? 'Bli med' : 'Lag rommet'}<//>`}>
     <form onSubmit=${go}>${tab === 'bli' && html`<label class="lbl" for="romkode">Romkode</label><input id="romkode" class="field codefield" value=${code} maxlength="5" autocomplete="off" autocapitalize="characters" ref=${plain} spellcheck=${false} onInput=${e => { setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setErr(null); }} /><div style="height:18px" />`}${field}
       ${err && html`<p class="err" role="alert" style="margin:12px 0 0">${err}</p>`}<button type="submit" hidden></button></form>
-    <p class="note" style="margin-top:14px">${tab === 'bli' ? 'Verten har koden på skjermen sin.' : 'Rommet er privat. Bare de som har koden, kommer inn.'}</p><//>`;
+    <p class="note" style="margin-top:14px">${tab === 'bli' ? 'Verten har koden på skjermen sin.' : 'Rommet er privat. Bare de som har koden, kommer inn.'}${net.sky ? ' Rommet slettes senest en time etter at dere er ferdige.' : ''}</p><//>`;
 }
 
 export function Qr({ text }) {

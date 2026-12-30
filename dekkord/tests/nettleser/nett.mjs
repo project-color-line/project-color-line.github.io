@@ -15,7 +15,8 @@ async function fem({ browser, url, snap, sperret }) {
   const code = (await host.locator('.code').innerText()).replace(/\s/g, ''); assert.match(code, /^[A-Z2-9]{5}$/);
   await host.tap('Vis QR-kode'); await snap?.(host, 'nett-qr'); await host.btn('Lukk').click(); await host.waitForTimeout(350);
   for (const [i, n] of names.slice(1).entries()) {
-    const p = await add(n, i % 2 ? `#rom-${code}` : ''); if (i % 2 === 0) { await p.tap('Spill på nett'); await p.tap('Bli med i et rom'); await p.locator('#romkode').fill(code.toLowerCase()); }
+    const p = await add(n, i === 1 ? `#rom-${code}` : ''); if (i === 3) await p.evaluate(c => { location.hash = 'rom-' + c; }, code); // Lenken åpnes mens spillet alt er fremme.
+    if (i % 2 === 0) { await p.tap('Spill på nett'); await p.tap('Bli med i et rom'); await p.locator('#romkode').fill(code.toLowerCase()); }
     if (n === 'Henrik') { await p.locator('#mittnavn').fill('olav'); await p.tap('Bli med'); await p.getByText('er allerede i rommet').waitFor(); }
     await p.locator('#mittnavn').fill(n); await p.tap('Bli med'); await p.tap('Jeg er klar');
   }

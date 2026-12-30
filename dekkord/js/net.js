@@ -5,12 +5,12 @@ import { norm } from './core/words.js';
 
 const remote = () => !!document.querySelector('meta[name=dekkord-server]')?.content?.trim();
 const base = () => { const m = document.querySelector('meta[name=dekkord-server]')?.content?.trim(); return m ? m.replace(/\/*$/, '/') : new URL('.', location.href.split('#')[0]).href; };
-export const net = { view: null, state: 'av', lan: null, at: 0, onGame: null, onGone: null };
-let ctrl = null, run = 0, tries = 0, timer, lastByte = 0, sky = false, stop = () => {};
+export const net = { view: null, state: 'av', lan: null, sky: false, at: 0, onGame: null, onGone: null };
+let ctrl = null, run = 0, tries = 0, timer, lastByte = 0, stop = () => {};
 
 export async function probe() {
   if (!location.protocol.startsWith('http')) return false;
-  try { const r = await fetch(base() + 'api/status', { signal: AbortSignal.timeout(remote() ? 9000 : 4000), cache: 'no-store' }); if (!r.ok) return false; const j = await r.json(); net.lan = j.lan ?? null; sky = !!j.sky; return j.dekkord === 1; } catch { return false; }
+  try { const r = await fetch(base() + 'api/status', { signal: AbortSignal.timeout(remote() ? 9000 : 4000), cache: 'no-store' }); if (!r.ok) return false; const j = await r.json(); net.lan = j.lan ?? null; net.sky = !!j.sky; return j.dekkord === 1; } catch { return false; }
 }
 async function call(path, body, token) {
   let r;
@@ -32,7 +32,7 @@ export const roomLink = () => `${net.lan ?? (remote() ? location.href.split(/[?#
 export function connect() {
   const me = db.net, n = ++run; clearTimeout(timer); ctrl?.abort(); stop(); if (!me) return; ctrl = new AbortController();
   net.state = net.view ? 'brutt' : 'kobler'; notify();
-  if (sky) { stop = follow(me, () => n === run && db.net === me); return; }
+  if (net.sky) { stop = follow(me, () => n === run && db.net === me); return; }
   const again = () => { if (n !== run || db.net !== me) return; net.state = 'brutt'; notify(); timer = setTimeout(connect, Math.min(5000, 400 * 2 ** tries++)); };
   (async () => {
     try {

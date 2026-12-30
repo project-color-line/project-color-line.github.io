@@ -26,6 +26,7 @@ function push() { try { history.pushState({ d: 1 }, ''); } catch { /* Noen ramme
 export function startNav() {
   try { history.replaceState({ d: 0 }, ''); } catch { /* samme */ }
   addEventListener('popstate', () => {
+    if (/^#rom-/i.test(location.hash)) return; // Noen åpnet lenken til et rom. Det er ikke et tilbaketrykk.
     const catcher = nav.onBack.at(-1);
     if (catcher) { catcher(); push(); return; }
     if (nav.stack.length > 1) { nav.back(); if (nav.stack.length > 1) push(); }

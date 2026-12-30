@@ -55,6 +55,7 @@ h1 { font-size: clamp(2.9rem, 13.5vw, 6.4rem); line-height: .95; letter-spacing:
 main section { padding-block: clamp(64px, 9vw, 112px) 0; }
 .steps { display: flex; gap: 22px; margin: 34px -22px 0; padding: 4px 22px 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 22px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .steps li { flex: 0 0 min(236px, 66vw); scroll-snap-align: start; } .steps img { display: block; width: 100%; height: auto; border-radius: 30px; box-shadow: 0 0 0 1px var(--line); margin: 1px 1px 20px; width: calc(100% - 2px); } .steps p { margin-top: 8px; }
+.steps.three { max-width: 780px; }
 .aside { max-width: 44em; margin-top: 26px; padding: 22px 26px; border-radius: 24px; background: var(--flate); }
 
 .teams { display: grid; margin-top: 40px; } .teams h3 { padding-bottom: 6px; color: var(--body); font-size: 1.125rem; } .teams ul { display: grid; gap: 4px 44px; margin-bottom: 34px; border-top: 1px solid var(--line); padding-top: 12px; }
